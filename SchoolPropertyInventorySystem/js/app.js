@@ -3835,30 +3835,12 @@ function formatReportDate(value) {
 }
 
 function renderReportOptions() {
-    const selectedType = dom.reportInventoryType ? dom.reportInventoryType.value : "";
     const selectedPropertyClassification = dom.reportPropertyClassification ? dom.reportPropertyClassification.value : "all";
     const selectedFund = dom.reportFundCluster ? dom.reportFundCluster.value : "";
     const activeItems = (items && items.length) ? items : (window.inventoryData || []);
-    const types = [...new Set(activeItems.map((item) => item.inventoryType || item.inventory_type).filter(Boolean))];
     const propertyClassifications = [...new Set(activeItems.map((item) => item.propertyClassification || item.property_classification).map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const funds = [...new Set(activeItems.map((item) => item.fundCluster || item.fund_cluster).filter(Boolean))];
 
-    const standardTypes = [
-        "School Furnitures",
-        "Machinery and Equipment",
-        "DepEd Computerization Program / ICT",
-        "Science & Math Equipment",
-        "Textbook",
-        "Central Office Fund",
-        "Donation",
-        "School MOOE Fund",
-        "Division Office Fund",
-        "Other Property, Plant and Equipment"
-    ];
-    standardTypes.forEach((t) => {
-        if (!types.some((x) => x.toLowerCase() === t.toLowerCase())) types.push(t);
-    });
-    types.sort((a, b) => a.localeCompare(b));
     funds.sort((a, b) => a.localeCompare(b));
 
     if (dom.reportPropertyClassification) {
@@ -3872,14 +3854,6 @@ function renderReportOptions() {
             : "all";
     }
 
-    if (dom.reportInventoryType) {
-        dom.reportInventoryType.innerHTML = `<option value="all">All inventory types</option>${types.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")}`;
-        if (selectedType && selectedType !== "all" && types.some((t) => t.toLowerCase() === selectedType.toLowerCase())) {
-            dom.reportInventoryType.value = types.find((t) => t.toLowerCase() === selectedType.toLowerCase()) || selectedType;
-        } else {
-            dom.reportInventoryType.value = "all";
-        }
-    }
     if (dom.reportFundCluster && dom.reportFundCluster.tagName === "SELECT") {
         dom.reportFundCluster.innerHTML = `<option value="">All fund clusters</option>${funds.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")}`;
         dom.reportFundCluster.value = funds.includes(selectedFund) ? selectedFund : "";
@@ -8947,7 +8921,7 @@ async function updateAssetAccountablePersonFromIcs(slip, options = {}) {
     ));
     if (!issueDateChanged && !accountableChanged) return;
 
-    // Keep the inventory issue date aligned with this item's ICS "Date Received From".
+    // Keep the inventory issue date aligned with this item's ICS "Date Issued".
     if (issueDateChanged) {
         asset.dateIssue = slip.receivedFromDate;
     }
