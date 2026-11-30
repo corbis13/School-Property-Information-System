@@ -57,6 +57,7 @@ The **School Property Information System (SPIS)** is designed to help schools or
 - Balance and shortage/overage values are no longer editable or sent from the Inventory form; their database columns remain available for existing records.
 - The public **Asset Detail** page reads School Level / Dept. from the asset record. Missing asset values on that page display as `--`.
 - The Reports module's **Type of Inventory Item** dropdown gets its options from the Supabase inventory type tables; it has no hardcoded or local-record fallback options.
+- The top-header **SCHOOL PROPERTY INFORMATION SYSTEM** label uses an 18 px font size.
 
 ## Technology Stack
 
