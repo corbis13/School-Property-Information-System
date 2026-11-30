@@ -49,6 +49,14 @@ The **School Property Information System (SPIS)** is designed to help schools or
 - The notification bell identifies duplicate SEP/PPE numbers in Inventory and duplicate Inventory Item Nos. in ICS records. Selecting either alert opens and highlights the corresponding record card.
 - Notification alerts also cover missing property numbers, unassigned custodians, and asset status concerns. Alerts can be reviewed and ignored from **View all**.
 
+### Inventory records and Asset Detail
+
+- **Person Accountable** is read-only in the Inventory form and is maintained through the linked ICS workflow.
+- **Date Issue** is hidden in the Inventory form and remains stored with the asset. When an item has an ICS, its Date Issue follows that item's **Date Received From** value.
+- **Additional Item** appears below Description, and **Status** follows Location in the MOOE section.
+- Balance and shortage/overage values are no longer editable or sent from the Inventory form; their database columns remain available for existing records.
+- The public **Asset Detail** page reads School Level / Dept. from the asset record. Missing asset values on that page display as `--`.
+
 ## Technology Stack
 
 | Layer | Technology |

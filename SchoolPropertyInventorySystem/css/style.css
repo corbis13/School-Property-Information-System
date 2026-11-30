@@ -2942,6 +2942,15 @@ body[data-theme="light"] .asset-detail-row {
     color: #00335e;
 }
 
+.field-row dd.brand-model-value {
+    font-size: calc(0.8125rem + 1px);
+    font-weight: 700;
+}
+
+.field-row dd code.serial-number-value {
+    font-weight: 400;
+}
+
 .status-tag {
     display: inline-block;
     padding: 2px 8px;
@@ -3163,6 +3172,10 @@ body[data-theme="light"] .asset-detail-row {
         width: 100%;
         word-break: break-word;
         overflow-wrap: anywhere;
+    }
+
+    .field-row dd.brand-model-value {
+        font-size: calc(0.875rem + 1px);
     }
 }
 

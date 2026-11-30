@@ -24,7 +24,7 @@ function escapeHtml(value) {
 }
 
 function formatPeso(value) {
-    if (value === "" || value === null || value === undefined) return "₱0.00";
+    if (value === "" || value === null || value === undefined) return "--";
     const num = Number(String(value).replace(/[^0-9.-]/g, ""));
     if (!Number.isFinite(num)) return String(value);
     return "₱" + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -171,56 +171,68 @@ async function loadAssetPhotos(assetId) {
 }
 
 function renderAsset(item) {
-    document.title = `${item.itemBrandModel || item.propertyNo || item.assetId} | Asset Detail - SPIS`;
+    const hasValue = (value) => value !== null && value !== undefined && String(value).trim() !== "";
+    const firstAvailable = (...values) => values.find(hasValue);
+    const displayValue = (...values) => {
+        const value = firstAvailable(...values);
+        return hasValue(value) ? String(value) : "--";
+    };
+    document.title = `${firstAvailable(item.itemBrandModel, item.propertyNo, item.assetId) || "Asset Detail"} | Asset Detail - SPIS`;
 
     // Hero Section
     const heroTitle = document.getElementById("heroBrandModel");
-    if (heroTitle) heroTitle.textContent = item.itemBrandModel || item.propertyNo || "Unnamed Property Asset";
+    if (heroTitle) heroTitle.textContent = displayValue(item.itemBrandModel, item.propertyNo);
 
     const heroInventoryType = document.getElementById("heroInventoryType");
-    if (heroInventoryType) heroInventoryType.textContent = item.inventoryType || item.itemClassification || "Property Item";
+    if (heroInventoryType) heroInventoryType.textContent = displayValue(item.inventoryType, item.itemClassification);
 
     const heroFundCluster = document.getElementById("heroFundCluster");
-    if (heroFundCluster) heroFundCluster.textContent = item.fundCluster || item.fund_cluster || "Central Office Fund";
+    if (heroFundCluster) heroFundCluster.textContent = displayValue(item.fundCluster, item.fund_cluster);
 
     const heroPropertyNo = document.getElementById("heroPropertyNo");
-    if (heroPropertyNo) heroPropertyNo.textContent = item.propertyNo || "N/A";
+    if (heroPropertyNo) heroPropertyNo.textContent = displayValue(item.propertyNo);
 
     const heroAssetId = document.getElementById("heroAssetId");
-    if (heroAssetId) heroAssetId.textContent = item.assetId || "N/A";
+    if (heroAssetId) heroAssetId.textContent = displayValue(item.assetId);
 
     const heroSerialNo = document.getElementById("heroSerialNo");
-    if (heroSerialNo) heroSerialNo.textContent = item.serialNo || "N/A";
+    if (heroSerialNo) heroSerialNo.textContent = displayValue(item.serialNo);
 
     const heroAccountable = document.getElementById("heroAccountable");
-    if (heroAccountable) heroAccountable.textContent = item.accountable || item.accountablePerson || "Unassigned";
+    if (heroAccountable) heroAccountable.textContent = displayValue(item.accountable, item.accountablePerson);
 
     const heroPlantillaPosition = document.getElementById("heroPlantillaPosition");
-    if (heroPlantillaPosition) heroPlantillaPosition.textContent = item.plantillaPosition || "--";
+    if (heroPlantillaPosition) heroPlantillaPosition.textContent = displayValue(item.plantillaPosition);
 
     const heroSchoolLevel = document.getElementById("heroSchoolLevel");
-    if (heroSchoolLevel) heroSchoolLevel.textContent = item.schoolLevel || item.schoollevel || "--";
+    if (heroSchoolLevel) heroSchoolLevel.textContent = displayValue(item.schoolLevel, item.schoollevel, item.school_level);
 
     const heroLocation = document.getElementById("heroLocation");
-    if (heroLocation) heroLocation.textContent = item.location || "Unspecified Location";
+    if (heroLocation) heroLocation.textContent = displayValue(item.location);
 
     const heroDateIssue = document.getElementById("heroDateIssue");
-    if (heroDateIssue) heroDateIssue.textContent = item.dateIssue || item.date_issue || "Not Recorded";
+    if (heroDateIssue) heroDateIssue.textContent = displayValue(item.dateIssue, item.date_issue);
 
     const heroTotalValue = document.getElementById("heroTotalValue");
-    const rawTotal = item.total ?? item.total_value;
-    const parsedTotal = rawTotal !== "" && rawTotal !== null && rawTotal !== undefined
+    const rawTotal = firstAvailable(item.total, item.total_value);
+    const parsedTotal = hasValue(rawTotal)
         ? Number(String(rawTotal).replace(/[^0-9.-]/g, ""))
         : NaN;
-    const unitValue = Number(String(item.unitValue ?? item.unit_value ?? 0).replace(/[^0-9.-]/g, "")) || 0;
-    const quantity = Number(String(item.onHand ?? item.on_hand ?? 0).replace(/[^0-9.-]/g, "")) || 0;
-    const acquisitionValue = Number.isFinite(parsedTotal) ? parsedTotal : unitValue * quantity;
-    if (heroTotalValue) heroTotalValue.textContent = formatPeso(acquisitionValue);
+    const rawUnitValue = firstAvailable(item.unitValue, item.unit_value);
+    const rawQuantity = firstAvailable(item.onHand, item.on_hand);
+    const unitValue = hasValue(rawUnitValue) ? Number(String(rawUnitValue).replace(/[^0-9.-]/g, "")) : NaN;
+    const quantity = hasValue(rawQuantity) ? Number(String(rawQuantity).replace(/[^0-9.-]/g, "")) : NaN;
+    const acquisitionValue = Number.isFinite(parsedTotal)
+        ? formatPeso(parsedTotal)
+        : Number.isFinite(unitValue) && Number.isFinite(quantity)
+            ? formatPeso(unitValue * quantity)
+            : "--";
+    if (heroTotalValue) heroTotalValue.textContent = acquisitionValue;
 
     // Status Badge
     const heroStatusBadge = document.getElementById("heroStatusBadge");
     const heroStatusText = document.getElementById("heroStatusText");
-    const statusVal = item.status || "Available";
+    const statusVal = displayValue(item.status);
     if (heroStatusText) heroStatusText.textContent = statusVal;
     if (heroStatusBadge) {
         heroStatusBadge.className = `status-badge ${getStatusBadgeClass(statusVal)}`;
@@ -233,7 +245,7 @@ function renderAsset(item) {
     // Section 1: Property Identification
     const setField = (id, val, fallback = "--") => {
         const el = document.getElementById(id);
-        if (el) el.textContent = (val !== null && val !== undefined && String(val).trim() !== "") ? String(val) : fallback;
+        if (el) el.textContent = hasValue(val) ? String(val) : fallback;
     };
 
     setField("fieldAssetId", item.assetId);
@@ -245,19 +257,19 @@ function renderAsset(item) {
     setField("fieldSerialNo", item.serialNo);
 
     // Section 2: Custody & Location
-    setField("fieldAccountable", item.accountable || item.accountablePerson, "Unassigned");
-    setField("fieldSchoolLevel", item.schoolLevel || item.schoollevel, "--");
-    setField("fieldLocation", item.location, "Unspecified");
-    setField("fieldDateIssue", item.dateIssue || item.date_issue, "Not Recorded");
+    setField("fieldAccountable", firstAvailable(item.accountable, item.accountablePerson));
+    setField("fieldSchoolLevel", firstAvailable(item.schoolLevel, item.schoollevel, item.school_level));
+    setField("fieldLocation", item.location);
+    setField("fieldDateIssue", firstAvailable(item.dateIssue, item.date_issue));
 
     // Section 3: Acquisition & Valuation
-    setField("fieldAcquisitionDate", item.acquisitionDate || item.acquisition_date, "Not Recorded");
-    setField("fieldFundCluster", item.fundCluster || item.fund_cluster, "General Fund (01)");
-    setField("fieldUnitMeasurement", item.unitMeasurement || item.unit_measurement, "Unit / Piece");
-    setField("fieldUnitValue", formatPeso(item.unitValue || item.unit_value));
-    setField("fieldTotal", formatPeso(item.total));
+    setField("fieldAcquisitionDate", firstAvailable(item.acquisitionDate, item.acquisition_date));
+    setField("fieldFundCluster", firstAvailable(item.fundCluster, item.fund_cluster));
+    setField("fieldUnitMeasurement", firstAvailable(item.unitMeasurement, item.unit_measurement));
+    setField("fieldUnitValue", hasValue(firstAvailable(item.unitValue, item.unit_value)) ? formatPeso(firstAvailable(item.unitValue, item.unit_value)) : "--");
+    setField("fieldTotal", hasValue(firstAvailable(item.total, item.total_value)) ? formatPeso(firstAvailable(item.total, item.total_value)) : "--");
     const mooeParts = [item.mooeMonth || item.mooe_month, item.mooeYear || item.mooe_year].filter(Boolean);
-    setField("fieldMooePeriod", mooeParts.length ? mooeParts.join(" ") : "N/A");
+    setField("fieldMooePeriod", mooeParts.length ? mooeParts.join(" ") : "--");
 
     // Section 4: Inventory Count & Condition
     const statusTag = document.getElementById("fieldStatus");
@@ -272,7 +284,7 @@ function renderAsset(item) {
     setField("fieldShortageOverageValue", shortageOverageValue !== "" && shortageOverageValue !== null && shortageOverageValue !== undefined
         ? formatPeso(shortageOverageValue)
         : "--");
-    setField("fieldRemarks", item.remarks, "No remarks provided.");
+    setField("fieldRemarks", item.remarks);
 
     // Re-render Lucide icons
     if (window.lucide && typeof window.lucide.createIcons === "function") {
@@ -334,7 +346,7 @@ async function loadAsset() {
             mooeYear: row.mooe_year ?? "",
             accountable: row.accountable_person || "",
             plantillaPosition: row.plantilla_position,
-            schoolLevel: row.school_level || "",
+            schoolLevel: row.school_level ?? row.schoolLevel ?? row.schoollevel ?? "",
             location: row.location || "",
             dateIssue: row.date_issue || "",
             unitValue: row.unit_value ?? "",

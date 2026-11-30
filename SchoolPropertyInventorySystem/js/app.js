@@ -81,10 +81,7 @@ const dom = {
     unitValue: document.querySelector("#unitValue"),
     total: document.querySelector("#total"),
     unitMeasurement: document.querySelector("#unitMeasurement"),
-    balance: document.querySelector("#balance"),
     onHand: document.querySelector("#onHand"),
-    shortageOverageQty: document.querySelector("#shortageOverageQty"),
-    shortageOverageValue: document.querySelector("#shortageOverageValue"),
     location: document.querySelector("#location"),
     mooeMonth: document.querySelector("#mooeMonth"),
     mooeYear: document.querySelector("#mooeYear"),
@@ -1922,10 +1919,7 @@ async function syncToSheet(action, item) {
         unit_value: item.unitValue === "" ? null : item.unitValue,
         total: item.total === "" || item.total === null || item.total === undefined ? null : (Number.isFinite(Number(String(item.total).replace(/[^0-9.-]/g, ""))) ? Number(String(item.total).replace(/[^0-9.-]/g, "")) : null),
         unit_measurement: item.unitMeasurement || "",
-        balance: item.balance === "" ? null : item.balance,
         on_hand: item.onHand === "" ? null : item.onHand,
-        shortage_overage_qty: item.shortageOverageQty === "" ? null : item.shortageOverageQty,
-        shortage_overage_value: item.shortageOverageValue === "" ? null : item.shortageOverageValue,
         location: item.location || "",
         mooe_month: item.mooeMonth === "" ? null : item.mooeMonth,
         mooe_year: item.mooeYear === "" ? null : item.mooeYear,
@@ -2448,10 +2442,7 @@ function getFormData() {
         unitValue: dom.unitValue.value.trim(),
         total: dom.total.value.trim(),
         unitMeasurement: dom.unitMeasurement.value.trim(),
-        balance: dom.balance.value.trim(),
         onHand: dom.onHand.value.trim(),
-        shortageOverageQty: dom.shortageOverageQty.value.trim(),
-        shortageOverageValue: dom.shortageOverageValue.value.trim(),
         location: dom.location.value.trim(),
         mooeMonth: dom.mooeMonth.value.trim(),
         mooeYear: dom.mooeYear.value.trim(),
@@ -2563,14 +2554,11 @@ function fillForm(item) {
     dom.unitValue.value = item.unitValue ?? "";
     updatePropertyValueClassification();
     dom.unitMeasurement.value = item.unitMeasurement || "";
-    dom.balance.value = item.balance ?? "";
     dom.onHand.value = item.onHand ?? "";
     updateTotal();
     if (!dom.total.value && item.total !== undefined && item.total !== null && item.total !== "") {
         dom.total.value = formatTotalDisplay(item.total);
     }
-    dom.shortageOverageQty.value = item.shortageOverageQty ?? "";
-    dom.shortageOverageValue.value = item.shortageOverageValue ?? "";
     dom.location.value = item.location || "";
     dom.mooeMonth.value = item.mooeMonth ?? "";
     dom.mooeYear.value = item.mooeYear ?? "";
@@ -8315,6 +8303,7 @@ async function loadInventoryCustodianSlipsFromDatabase() {
 
     inventoryCustodianSlips = dedupeInventoryCustodianSlips(mapInventoryCustodianSlipRows(await response.json()));
     window.inventoryCustodianSlips = inventoryCustodianSlips;
+    await syncInventoryIssueDatesFromIcs(inventoryCustodianSlips);
     saveInventoryCustodianSlips();
     renderTable();
     populateIcsDescriptionDropdown(document.querySelector("#icsDescription")?.value || "");
@@ -8918,10 +8907,9 @@ function findAssetForInventoryCustodianSlip(slip) {
     return null;
 }
 
-async function updateAssetAccountablePersonFromIcs(slip) {
-    if (!slip || !slip.receivedBy) return;
-    const newAccountable = String(slip.receivedBy).trim();
-    if (!newAccountable) return;
+async function updateAssetAccountablePersonFromIcs(slip, options = {}) {
+    if (!slip) return;
+    const newAccountable = String(slip.receivedBy || "").trim();
 
     const allAssets = (typeof items !== "undefined" && Array.isArray(items) && items.length > 0)
         ? items
@@ -8951,13 +8939,25 @@ async function updateAssetAccountablePersonFromIcs(slip) {
         return;
     }
 
-    // Update in-memory asset
-    asset.accountable = newAccountable;
-    if (!asset.status || asset.status.toLowerCase() === "available") {
-        asset.status = "Assigned";
+    const nextIssueDate = String(slip.receivedFromDate || "").trim();
+    const issueDateChanged = Boolean(nextIssueDate && String(asset.dateIssue || "").trim() !== nextIssueDate);
+    const shouldAssignStatus = Boolean(newAccountable && String(asset.status || "").toLowerCase() === "available");
+    const accountableChanged = Boolean(!options.dateOnly && newAccountable && (
+        String(asset.accountable || "").trim() !== newAccountable || shouldAssignStatus
+    ));
+    if (!issueDateChanged && !accountableChanged) return;
+
+    // Keep the inventory issue date aligned with this item's ICS "Date Received From".
+    if (issueDateChanged) {
+        asset.dateIssue = slip.receivedFromDate;
     }
-    if (slip.receivedByDate && !asset.dateIssue) {
-        asset.dateIssue = slip.receivedByDate;
+
+    // Update accountable person only when the ICS has a recipient.
+    if (accountableChanged) {
+        asset.accountable = newAccountable;
+        if (!asset.status || shouldAssignStatus) {
+            asset.status = "Assigned";
+        }
     }
     asset.updatedAt = new Date().toISOString();
 
@@ -8968,12 +8968,12 @@ async function updateAssetAccountablePersonFromIcs(slip) {
     // Persist to Supabase assets table
     if (supabaseUrl && supabaseAnonKey && supabaseAnonKey !== "YOUR_SUPABASE_ANON_KEY") {
         try {
-            const patchPayload = {
-                accountable_person: newAccountable,
-                status: asset.status,
-                updated_at: asset.updatedAt
-            };
-            if (asset.dateIssue) {
+            const patchPayload = { updated_at: asset.updatedAt };
+            if (accountableChanged) {
+                patchPayload.accountable_person = newAccountable;
+                patchPayload.status = asset.status;
+            }
+            if (issueDateChanged) {
                 patchPayload.date_issue = asset.dateIssue;
             }
             const assetIdent = asset.assetId || asset.asset_id;
@@ -8991,6 +8991,8 @@ async function updateAssetAccountablePersonFromIcs(slip) {
             console.warn("Failed to persist asset accountable person update to Supabase:", err);
         }
     }
+
+    if (options.refresh === false) return;
 
     // Update report cache
     try {
@@ -9017,6 +9019,17 @@ async function updateAssetAccountablePersonFromIcs(slip) {
             await window.renderPersonnelProperties(window.activePersonnel);
         }
     } catch (e) {}
+}
+
+async function syncInventoryIssueDatesFromIcs(slips = inventoryCustodianSlips) {
+    const chronologicalSlips = (Array.isArray(slips) ? slips : []).slice().sort((first, second) =>
+        String(first.savedAt || first.createdAt || "").localeCompare(String(second.savedAt || second.createdAt || ""))
+    );
+    for (const slip of chronologicalSlips) {
+        if (slip && slip.receivedFromDate) {
+            await updateAssetAccountablePersonFromIcs(slip, { dateOnly: true, refresh: false });
+        }
+    }
 }
 
 window.updateAssetAccountablePersonFromIcs = updateAssetAccountablePersonFromIcs;
@@ -9244,6 +9257,7 @@ async function initInventoryCustodianSlipCrud() {
     renderIcsGeneratedCount();
     renderInventoryCustodianSlipTable();
     renderRecentAssets();
+    await syncInventoryIssueDatesFromIcs(inventoryCustodianSlips);
 
     try {
         if (await loadInventoryCustodianSlipsFromDatabase()) {
