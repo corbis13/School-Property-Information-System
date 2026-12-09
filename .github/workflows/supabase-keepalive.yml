@@ -1,0 +1,33 @@
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-health-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send read-only Supabase REST request
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -eu
+          : "${SUPABASE_URL:?Add the SUPABASE_URL repository secret}"
+          : "${SUPABASE_ANON_KEY:?Add the SUPABASE_ANON_KEY repository secret}"
+          case "$SUPABASE_URL" in
+            https://*) ;;
+            *) echo "SUPABASE_URL must use HTTPS" >&2; exit 1 ;;
+          esac
+          curl --fail-with-body --silent --show-error \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            --header "Accept: application/json" \
+            "${SUPABASE_URL%/}/rest/v1/assets?select=id&limit=1" \
+            --output /dev/null

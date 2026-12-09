@@ -116,6 +116,15 @@ Database setup resources are located in the application directory. Review the SQ
 
 > **Security reminder:** A Supabase anon/publishable key is intended for client use only when database permissions and RLS policies are correctly configured. It is not a replacement for access control.
 
+### Scheduled Supabase keepalive
+
+The `Supabase keepalive` GitHub Actions workflow sends a read-only `GET` request to the `assets` REST endpoint every 12 hours and can also be run manually. Configure these repository **Actions secrets** before enabling it:
+
+- `SUPABASE_URL`: Supabase project URL (HTTPS)
+- `SUPABASE_ANON_KEY`: Supabase publishable/anon key; do not use a service-role key
+
+The request selects only the asset `id` field with a one-row limit. Existing RLS policies still apply; with the current authenticated-only asset read policy, an anonymous request may return no rows. The workflow does not change database data or bypass RLS.
+
 ## Repository Structure
 
 ```text
