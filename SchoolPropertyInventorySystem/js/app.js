@@ -7442,7 +7442,6 @@ function openFooterInfoDialog(section) {
     const title = document.getElementById("footerInfoTitle");
     const contentEl = document.getElementById("footerInfoContent");
     const closeButton = document.getElementById("footerInfoCloseBtn");
-    const doneButton = document.getElementById("footerInfoDoneBtn");
     if (!content || !modal || !title || !contentEl) return;
 
     title.textContent = content.title;
@@ -7486,7 +7485,6 @@ function openFooterInfoDialog(section) {
         document.removeEventListener("keydown", handleKeydown);
         modal.removeEventListener("click", handleBackdrop);
         closeButton?.removeEventListener("click", closeDialog);
-        doneButton?.removeEventListener("click", closeDialog);
         document.querySelector(`[data-footer-info="${section}"]`)?.focus();
     }
 
@@ -7499,7 +7497,6 @@ function openFooterInfoDialog(section) {
     }
 
     closeButton?.addEventListener("click", closeDialog);
-    doneButton?.addEventListener("click", closeDialog);
     modal.addEventListener("click", handleBackdrop);
     document.addEventListener("keydown", handleKeydown);
     modal.hidden = false;
