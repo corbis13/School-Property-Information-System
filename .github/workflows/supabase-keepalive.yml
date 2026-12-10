@@ -15,12 +15,12 @@ jobs:
     steps:
       - name: Send read-only Supabase REST request
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           set -eu
-          : "${SUPABASE_URL:?Add the SUPABASE_URL repository secret}"
-          : "${SUPABASE_ANON_KEY:?Add the SUPABASE_ANON_KEY repository secret}"
+          : "${SUPABASE_URL:?Set the Supabase project URL}"
+          : "${SUPABASE_ANON_KEY:?Set the Supabase publishable key}"
           case "$SUPABASE_URL" in
             https://*) ;;
             *) echo "SUPABASE_URL must use HTTPS" >&2; exit 1 ;;
