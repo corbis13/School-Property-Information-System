@@ -1295,7 +1295,7 @@ body[data-theme="dark"] #refreshSchoolDetailsBtn:hover {
   color: #004c87;
   cursor: pointer;
   padding: 0;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .link-btn:hover {
