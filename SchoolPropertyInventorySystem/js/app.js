@@ -4013,6 +4013,201 @@ function renderPhysicalCountReport() {
 
 let isGeneratingReportPdf = false;
 
+function generateReportExcel() {
+    const report = dom.physicalReport || document.getElementById("physicalReport");
+    const table = report?.querySelector("table");
+    if (!table) {
+        showToast("Please generate the report first.");
+        return;
+    }
+    if (!window.XLSX) {
+        showToast("Excel export is unavailable. Check your internet connection and reload the page.");
+        return;
+    }
+
+    const title = report.querySelector("#paperReportTitle")?.innerText.trim() || "REPORT ON THE PHYSICAL COUNT OF PROPERTY";
+    const inventoryType = report.querySelector("#paperInventoryType")?.innerText.trim() || "";
+    const asOfDate = report.querySelector("#paperAsOf")?.innerText.trim() || "";
+    const fundCluster = report.querySelector("#paperFundCluster")?.innerText.trim() || "";
+    const accountability = report.querySelector("#paperAccountabilityStatement")?.innerText.trim() || "";
+    const certifiedCorrect = report.querySelector("#paperCertifiedCorrect")?.innerText.trim() || "";
+    const approvedBy = report.querySelector("#paperApprovedBy")?.innerText.trim() || "";
+    const verifiedBy = report.querySelector("#paperVerifiedBy")?.innerText.trim() || "";
+    const signatoryPosition = (name) => signatoryEntries.find((entry) => String(entry.name || "").trim().toLowerCase() === name.trim().toLowerCase())?.position || "";
+    const certifiedPosition = signatoryPosition(certifiedCorrect);
+    const approvedPosition = signatoryPosition(approvedBy);
+    const verifiedPosition = signatoryPosition(verifiedBy);
+    const columnCount = 14;
+    const readTableRow = (row) => {
+        const values = Array(columnCount).fill("");
+        let column = 0;
+        Array.from(row.querySelectorAll("th, td")).forEach((cell) => {
+            while (column < columnCount && values[column] !== "") column += 1;
+            if (column >= columnCount) return;
+            values[column] = cell.innerText.trim();
+            column += Math.max(1, Number(cell.colSpan) || 1);
+        });
+        return values;
+    };
+    const headerRows = Array.from(table.tHead?.rows || []).map(readTableRow);
+    const topHeaders = headerRows[0] || Array(columnCount).fill("");
+    const subHeaders = headerRows[1] || Array(columnCount).fill("");
+    // Promote the Remarks subheadings into the top header row before export.
+    for (let column = 11; column <= 13; column += 1) {
+        topHeaders[column] = subHeaders[column] || "";
+        subHeaders[column] = "";
+    }
+    const rows = [
+        [title],
+        [inventoryType],
+        [`As of ${asOfDate}`],
+        [],
+        [`Fund Cluster: ${fundCluster}`],
+        [],
+        [accountability],
+        [],
+        topHeaders,
+        subHeaders
+    ];
+    const firstPropertyRow = rows.length;
+    const propertyRowIndexes = new Set();
+    Array.from(table.tBodies || []).forEach((body) => {
+        Array.from(body.rows).forEach((row) => {
+            if (!row.querySelector(".report-empty-row")) propertyRowIndexes.add(rows.length);
+            rows.push(readTableRow(row));
+        });
+    });
+    const afterLastPropertyRow = rows.length;
+    rows.push([], []);
+    const signatoryLabelRow = rows.length;
+    const signatoryNameRow = signatoryLabelRow + 3;
+    const signatoryPositionRow = signatoryNameRow + 1;
+    const signatoryLabels = Array(columnCount).fill("");
+    signatoryLabels[1] = "Certified Correct by:";
+    signatoryLabels[5] = "Approved by:";
+    signatoryLabels[10] = "Verified by:";
+    const signatoryNames = Array(columnCount).fill("");
+    signatoryNames[1] = certifiedCorrect;
+    signatoryNames[5] = approvedBy;
+    signatoryNames[10] = verifiedBy;
+    const signatoryPositions = Array(columnCount).fill("");
+    signatoryPositions[1] = certifiedPosition;
+    signatoryPositions[5] = approvedPosition;
+    signatoryPositions[10] = verifiedPosition;
+    rows.push(signatoryLabels, [], [], signatoryNames, signatoryPositions, []);
+
+    const worksheet = window.XLSX.utils.aoa_to_sheet(rows);
+    worksheet["!cols"] = Array.from({ length: columnCount }, (_, columnIndex) => ({
+        wch: Math.min(36, Math.max(14, ...rows.map((row) => String(row[columnIndex] || "").length + 2)))
+    }));
+    const headerMerges = [
+        [[8, 0], [9, 0]], // A9:A10
+        [[8, 1], [9, 1]], // B9:B10
+        [[8, 2], [9, 2]], // C9:C10
+        [[8, 3], [9, 3]], // D9:D10
+        [[8, 4], [8, 5]], // E9:F9
+        [[8, 9], [8, 10]], // J9:K9
+        [[8, 6], [9, 6]], // G9:G10
+        [[8, 7], [9, 7]], // H9:H10
+        [[8, 8], [9, 8]], // I9:I10
+        [[8, 11], [9, 11]], // L9:L10
+        [[8, 12], [9, 12]], // M9:M10
+        [[8, 13], [9, 13]] // N9:N10
+    ].map(([[startRow, startColumn], [endRow, endColumn]]) => ({
+        s: { r: startRow, c: startColumn },
+        e: { r: endRow, c: endColumn }
+    }));
+    headerMerges.forEach(({ s, e }) => {
+        const anchorAddress = window.XLSX.utils.encode_cell(s);
+        const anchor = worksheet[anchorAddress] || (worksheet[anchorAddress] = { t: "s", v: "" });
+        for (let row = s.r; row <= e.r; row += 1) {
+            for (let column = s.c; column <= e.c; column += 1) {
+                if (row === s.r && column === s.c) continue;
+                const address = window.XLSX.utils.encode_cell({ r: row, c: column });
+                const coveredCell = worksheet[address];
+                if (coveredCell && coveredCell.v != null && String(coveredCell.v).trim() && !String(anchor.v || "").trim()) {
+                    anchor.v = coveredCell.v;
+                    anchor.t = coveredCell.t || "s";
+                }
+                worksheet[address] ||= { t: "s", v: "" };
+                worksheet[address].v = "";
+                worksheet[address].t = "s";
+            }
+        }
+    });
+    const thinBorder = { style: "thin", color: { rgb: "000000" } };
+    for (let row = 8; row <= 9; row += 1) {
+        for (let column = 0; column < columnCount; column += 1) {
+            const address = window.XLSX.utils.encode_cell({ r: row, c: column });
+            worksheet[address] ||= { t: "s", v: "" };
+            const mergedRange = headerMerges.find(({ s, e }) => row >= s.r && row <= e.r && column >= s.c && column <= e.c);
+            const border = {};
+            if (!mergedRange || row === mergedRange.s.r) border.top = thinBorder;
+            if (!mergedRange || row === mergedRange.e.r) border.bottom = thinBorder;
+            if (!mergedRange || column === mergedRange.s.c) border.left = thinBorder;
+            if (!mergedRange || column === mergedRange.e.c) border.right = thinBorder;
+            worksheet[address].s = {
+                ...(worksheet[address].s || {}),
+                font: { ...(worksheet[address].s?.font || {}), bold: true },
+                fill: { patternType: "solid", fgColor: { rgb: "D9D9D9" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border
+            };
+        }
+    }
+    for (let row = firstPropertyRow; row < afterLastPropertyRow; row += 1) {
+        for (let column = 0; column < columnCount; column += 1) {
+            const address = window.XLSX.utils.encode_cell({ r: row, c: column });
+            worksheet[address] ||= { t: "s", v: "" };
+            worksheet[address].s = {
+                ...(worksheet[address].s || {}),
+                border: {
+                    top: thinBorder,
+                    bottom: thinBorder,
+                    left: thinBorder,
+                    right: thinBorder
+                }
+            };
+            if (propertyRowIndexes.has(row) && ((column >= 2 && column <= 6) || column === 10)) {
+                worksheet[address].s.alignment = {
+                    ...(worksheet[address].s.alignment || {}),
+                    horizontal: "right"
+                };
+            } else if (propertyRowIndexes.has(row) && column >= 7 && column <= 9) {
+                worksheet[address].s.alignment = {
+                    ...(worksheet[address].s.alignment || {}),
+                    horizontal: "center"
+                };
+            }
+        }
+    }
+    const titleStyle = { font: { bold: true }, alignment: { horizontal: "center", vertical: "center" } };
+    ["A1", "A2", "A3"].forEach((address) => {
+        if (worksheet[address]) worksheet[address].s = titleStyle;
+    });
+    const signatureGroups = [[1, 4], [5, 9], [10, 13]];
+    signatureGroups.forEach(([startColumn]) => {
+        const labelAddress = window.XLSX.utils.encode_cell({ r: signatoryLabelRow, c: startColumn });
+        const nameAddress = window.XLSX.utils.encode_cell({ r: signatoryNameRow, c: startColumn });
+        const positionAddress = window.XLSX.utils.encode_cell({ r: signatoryPositionRow, c: startColumn });
+        worksheet[labelAddress].s = { font: { bold: true }, alignment: { horizontal: "centerContinuous", vertical: "center" } };
+        worksheet[nameAddress] ||= { t: "s", v: "" };
+        worksheet[nameAddress].s = { font: { bold: true, underline: true }, alignment: { horizontal: "centerContinuous", vertical: "center" } };
+        worksheet[positionAddress] ||= { t: "s", v: "" };
+        worksheet[positionAddress].s = { alignment: { horizontal: "centerContinuous", vertical: "center" } };
+    });
+    worksheet["!rows"] = [];
+    worksheet["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 13 } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 13 } },
+        ...headerMerges
+    ].sort((a, b) => a.s.r - b.s.r || a.s.c - b.s.c);
+    const workbook = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(workbook, worksheet, "Physical Count Report");
+    window.XLSX.writeFile(workbook, `RPCSP_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
 async function generateReportPdf() {
     if (isGeneratingReportPdf) return;
     isGeneratingReportPdf = true;
@@ -4027,18 +4222,9 @@ async function generateReportPdf() {
         b.innerHTML = `<svg style="width:15px; height:15px; display:inline-block; vertical-align:middle; animation:spin 1s linear infinite; margin-right:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path></svg> Generating PDF...`;
     });
 
-    const pdfPreviewWindow = window.open("about:blank", "_blank");
-    if (pdfPreviewWindow) {
-        pdfPreviewWindow.document.title = "Generating PDF...";
-        pdfPreviewWindow.document.body.innerHTML = '<p style="font: 16px Arial, sans-serif; margin: 24px;">Generating PDF, please wait...</p>';
-    }
-
     const JsPdfConstructor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!window.html2canvas || !JsPdfConstructor) {
         showToast("PDF tools are still loading. Please wait a moment and try again.");
-        if (pdfPreviewWindow) {
-            pdfPreviewWindow.close();
-        }
         allBtns.forEach((b, i) => {
             b.disabled = false;
             b.style.pointerEvents = "auto";
@@ -4056,9 +4242,6 @@ async function generateReportPdf() {
     const report = dom.physicalReport || document.getElementById("physicalReport");
     if (!report) {
         showToast("Report container not found.");
-        if (pdfPreviewWindow) {
-            pdfPreviewWindow.close();
-        }
         allBtns.forEach((b, i) => {
             b.disabled = false;
             b.style.pointerEvents = "auto";
@@ -4583,26 +4766,16 @@ async function generateReportPdf() {
         const pdfBlob = pdf.output("blob");
         const blobUrl = URL.createObjectURL(pdfBlob);
 
-        // Auto-open the generated PDF in the tab reserved by the user's click.
-        if (pdfPreviewWindow) {
-            pdfPreviewWindow.location.href = blobUrl;
-        } else {
-            try {
-                window.open(blobUrl, "_blank");
-            } catch (openErr) {
-                console.warn("Auto-opening PDF window blocked by browser popup settings:", openErr);
-            }
-        }
-
-        showToast(`8.5" × 13" PDF generated and opened.`);
+        showToast(`8.5" × 13" PDF generated.`);
         if (typeof showSuccessModal === "function") {
-            showSuccessModal(`The 8.5" × 13" Physical Count Report PDF has been successfully generated and saved locally as "${fileName}".`, "PDF Generated & Saved");
+            showSuccessModal(
+                `The 8.5" × 13" Physical Count Report PDF has been successfully generated and saved locally as "${fileName}". Click OK to open it in a new tab.`,
+                "PDF Generated & Saved",
+                { refreshInventory: false, onConfirm: () => window.open(blobUrl, "_blank", "noopener") }
+            );
         }
     } catch (error) {
         console.error("PDF generation failed:", error);
-        if (pdfPreviewWindow) {
-            pdfPreviewWindow.close();
-        }
         showToast("Unable to generate the PDF report.");
     } finally {
         if (offscreenContainer && offscreenContainer.parentNode) {
@@ -5650,7 +5823,7 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
-function showSuccessModal(message, title, { refreshInventory = true } = {}) {
+function showSuccessModal(message, title, { refreshInventory = true, onConfirm = null } = {}) {
     const modal = document.getElementById("successModal");
     const titleEl = modal && modal.querySelector(".success-modal-title");
     const msgEl   = modal && modal.querySelector(".success-modal-msg");
@@ -5671,7 +5844,7 @@ function showSuccessModal(message, title, { refreshInventory = true } = {}) {
     modal.hidden = false;
     if (okBtn) okBtn.focus();
 
-    function closeModal() {
+    function closeModal(confirmed = false) {
         modal.hidden = true;
         // Reset back to defaults
         if (titleEl) titleEl.textContent = "Success";
@@ -5682,12 +5855,13 @@ function showSuccessModal(message, title, { refreshInventory = true } = {}) {
         if (refreshInventory && !skipInventoryRefreshTitles.includes(title || "Success") && typeof refreshInventoryRecordsCard === "function") {
             refreshInventoryRecordsCard(window.recentlyUpdatedAssetId);
         }
+        if (confirmed && typeof onConfirm === "function") onConfirm();
     }
 
-    function onEsc(e) { if (e.key === "Escape") closeModal(); }
-    function onBackdrop(e) { if (e.target === modal) closeModal(); }
+    function onEsc(e) { if (e.key === "Escape") closeModal(false); }
+    function onBackdrop(e) { if (e.target === modal) closeModal(false); }
 
-    if (okBtn) okBtn.onclick = closeModal;
+    if (okBtn) okBtn.onclick = () => closeModal(true);
     document.addEventListener("keydown", onEsc);
     modal.addEventListener("click", onBackdrop);
 }
@@ -8088,13 +8262,8 @@ async function init() {
     }
 
 
-    const requestedModule = params.get("module") || (window.location.hash ? window.location.hash.replace("#", "") : "");
-    if (requestedModule) {
-        showModule(requestedModule);
-    } else {
-        // Default homepage is always the Dashboard
-        showModule("dashboard");
-    }
+    // Always return to Dashboard on a fresh load or refresh.
+    showModule("dashboard");
 
     // Support deep-link hash navigation
     window.addEventListener("hashchange", () => {

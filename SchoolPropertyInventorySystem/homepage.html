@@ -6004,10 +6004,16 @@
               </div>
               <div class="report-actions" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #f1f5f9;">
                 <p class="text-xs text-slate-500 m-0">Selected signatories are automatically embedded in the report's certification block.</p>
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.75rem;">
                 <button class="primary-button generate-pdf-btn" type="button" id="generatePdfBtn" onclick="generateReportPdf()" style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; padding: 0.625rem 1.5rem; background: linear-gradient(135deg, #00335e 0%, #004c87 100%); color: #ffffff; border-radius: 0.5rem; box-shadow: 0 2px 6px rgba(0, 51, 94, 0.2); cursor: pointer;">
                   <i data-lucide="download" class="w-4 h-4 inline-block"></i>
                   Generate PDF
                 </button>
+                <button class="primary-button" type="button" id="generateExcelBtn" onclick="generateReportExcel()" style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; padding: 0.625rem 1.5rem; background: linear-gradient(135deg, #15803d 0%, #16a34a 100%); color: #ffffff; border-radius: 0.5rem; box-shadow: 0 2px 6px rgba(21, 128, 61, 0.2); cursor: pointer;">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 inline-block"></i>
+                  Generate Excel
+                </button>
+                </div>
               </div>
             </article>
           </section>
@@ -6345,6 +6351,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js"></script>
   <script>
     (function () {
       var gate = document.getElementById("googleLoginGate");
