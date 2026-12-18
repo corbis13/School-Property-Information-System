@@ -6954,6 +6954,12 @@ async function handleSave(event) {
             ? `Accountable custodian successfully updated to "${nowAccountable}"! The Property List: Inventory Records card has been refreshed.`
             : (action === "update" ? "Asset record updated successfully! Inventory Records card refreshed." : "Asset saved successfully!");
     }
+    const propertyClassificationLabel = data.propertyClassification === "SEP"
+        ? "Semi-Expendable Property (SEP)"
+        : data.propertyClassification === "PPE"
+            ? "Property Plant and Equipment (PPE)"
+            : data.propertyClassification || "Not specified";
+    successMsg += ` Property Classification: ${propertyClassificationLabel}.`;
     showSuccessModal(successMsg, successTitle);
 }
 
