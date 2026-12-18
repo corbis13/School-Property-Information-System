@@ -49,6 +49,10 @@ The **School Property Information System (SPIS)** is designed to help schools or
 - The notification bell identifies duplicate SEP/PPE numbers in Inventory and duplicate Inventory Item Nos. in ICS records. Selecting either alert opens and highlights the corresponding record card.
 - Notification alerts also cover missing property numbers, unassigned custodians, and asset status concerns. Alerts can be reviewed and ignored from **View all**.
 
+### Inventory Custodian Slip (ICS)
+
+- The Description dropdown selects one inventory item per save; each save adds or updates one item line on an ICS.
+
 ### Inventory records and Asset Detail
 
 - After saving an Inventory record, selecting **OK** in the confirmation scrolls to and focuses the **Property Details** form.
