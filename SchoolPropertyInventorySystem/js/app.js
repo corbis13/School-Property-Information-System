@@ -69,6 +69,7 @@ const dom = {
     fundCluster: document.querySelector("#fundCluster"),
     inventoryType: document.querySelector("#inventoryType"),
     propertyNo: document.querySelector("#propertyNo"),
+    semiExpandableNoError: document.querySelector("#semiExpandableNoError"),
     itemClassification: document.querySelector("#itemClassification"),
     itemBrandModel: document.querySelector("#itemBrandModel"),
     serialNo: document.querySelector("#serialNo"),
@@ -2551,6 +2552,7 @@ function fillForm(item) {
     applySelectedTeacherDetails();
     dom.plantillaPosition.value = item.plantillaPosition || dom.plantillaPosition.value || "";
     dom.semiExpandableNo.value = item.semiExpandableNo || "";
+    updateSemiExpandableNoDuplicateState();
     dom.unitValue.value = item.unitValue ?? "";
     updatePropertyValueClassification();
     dom.unitMeasurement.value = item.unitMeasurement || "";
@@ -2591,6 +2593,29 @@ function updatePropertyNumberFieldVisibility() {
     dom.propertyNo.hidden = !isPpe;
     dom.semiExpandableNo.required = isSep;
     dom.propertyNo.required = isPpe;
+    updateSemiExpandableNoDuplicateState();
+}
+
+function findDuplicateSemiExpandableNo(value, excludedAssetId = "") {
+    const normalizedValue = String(value || "").trim().toLocaleLowerCase();
+    if (!normalizedValue) return null;
+
+    return items.find((item) => {
+        if (excludedAssetId && String(item.assetId || item.asset_id || "") === excludedAssetId) return false;
+        const itemNumber = String(item.semiExpandableNo || item.semi_expandable_no || "").trim().toLocaleLowerCase();
+        return itemNumber === normalizedValue;
+    }) || null;
+}
+
+function updateSemiExpandableNoDuplicateState() {
+    if (!dom.semiExpandableNo) return false;
+    const duplicate = findDuplicateSemiExpandableNo(dom.semiExpandableNo.value, dom.editingId.value);
+    const hasDuplicate = Boolean(duplicate);
+
+    dom.semiExpandableNo.setAttribute("aria-invalid", String(hasDuplicate));
+    dom.semiExpandableNo.style.borderColor = hasDuplicate ? "#dc2626" : "";
+    if (dom.semiExpandableNoError) dom.semiExpandableNoError.hidden = !hasDuplicate;
+    return hasDuplicate;
 }
 
 function updatePropertyValueClassification() {
@@ -2641,6 +2666,7 @@ function resetForm() {
     updateSupplierFieldVisibility();
     updatePropertyNumberFieldVisibility();
     dom.editingId.value = "";
+    updateSemiExpandableNoDuplicateState();
     dom.assetId.value = createId();
     dom.position.value = "";
     dom.schoolLevel.value = "";
@@ -6858,6 +6884,13 @@ async function handleSave(event) {
     const nowAssigned = Boolean(nowAccountable && nowAccountable !== "-" && nowAccountable.toLowerCase() !== "unassigned" && nowAccountable.toLowerCase() !== "none");
     const duplicate = items.some((item, index) => item.propertyNo === data.propertyNo && index !== existingIndex);
 
+    if (data.semiExpandableNo && findDuplicateSemiExpandableNo(data.semiExpandableNo, dom.editingId.value)) {
+        updateSemiExpandableNoDuplicateState();
+        dom.semiExpandableNo.focus();
+        showToast("Semi-Expandable No. already exists.");
+        return;
+    }
+
     if (data.propertyNo && duplicate) {
         showToast("Property number already exists.");
         return;
@@ -7882,6 +7915,7 @@ function wireEvents() {
     dom.inventoryType.addEventListener("change", updateSupplierFieldVisibility);
     dom.propertyClassification.addEventListener("change", updatePropertyNumberFieldVisibility);
     dom.propertyClassification.addEventListener("change", notifyPropertyClassificationMismatch);
+    dom.semiExpandableNo.addEventListener("input", updateSemiExpandableNoDuplicateState);
     dom.propertyWarningCloseBtn.addEventListener("click", closePropertyClassificationWarning);
     dom.propertyClassificationWarningModal.addEventListener("click", (event) => {
         if (event.target === dom.propertyClassificationWarningModal) closePropertyClassificationWarning();

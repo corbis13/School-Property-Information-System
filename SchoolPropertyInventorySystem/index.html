@@ -1075,6 +1075,7 @@
                             <input id="propertyNo" type="text" placeholder="e.g. PPE-2026-01-001" hidden>
                             <span id="semiExpandableNoLabel" hidden>Semi-Expandable No.</span>
                             <input id="semiExpandableNo" type="text" placeholder="e.g. SEP-2026-01-001" hidden>
+                            <span id="semiExpandableNoError" class="mt-1 text-xs text-red-600" role="alert" hidden>This Semi-Expandable No. is already assigned to another record.</span>
                         </label>
                     </div>
 
@@ -6835,7 +6836,7 @@
       });
     })();
   </script>
-  <script src="js/app.js?v=20261218_inventory_property_details_focus"></script>
+  <script src="js/app.js?v=20261218_semi_expandable_duplicate_check"></script>
   <script>
     if (typeof lucide !== "undefined") { lucide.createIcons(); }
   </script>
