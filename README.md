@@ -51,6 +51,7 @@ The **School Property Information System (SPIS)** is designed to help schools or
 
 ### Inventory records and Asset Detail
 
+- After saving an Inventory record, selecting **OK** in the confirmation returns focus to the **Property Details** card.
 - **Person Accountable** is read-only in the Inventory form and is maintained through the linked ICS workflow.
 - **Date Issue** is hidden in the Inventory form and remains stored with the asset. When an item has an ICS, its Date Issue follows that item's **Date Received From** value.
 - **Additional Item** appears below Description, and **Status** follows Location in the MOOE section.

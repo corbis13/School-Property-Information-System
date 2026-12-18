@@ -6940,9 +6940,6 @@ async function handleSave(event) {
     resetForm();
     if (saveButton) saveButton.disabled = false;
 
-    // Refresh and focus the Property List Inventory Records card to check updated status
-    refreshInventoryRecordsCard(data.assetId);
-
     const successTitle = (wasUnassigned && nowAssigned) ? "Custodian Assigned" : (action === "update" ? "Asset Record Updated" : "Asset Saved");
     let successMsg = "";
     if (syncFailed) {
@@ -6955,6 +6952,7 @@ async function handleSave(event) {
             : (action === "update" ? "Asset record updated successfully! Inventory Records card refreshed." : "Asset saved successfully!");
     }
     showSuccessModal(successMsg, successTitle, {
+        refreshInventory: false,
         onConfirm: () => {
             dom.form.setAttribute("tabindex", "-1");
             dom.form.scrollIntoView({ behavior: "smooth", block: "start" });
