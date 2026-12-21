@@ -8836,7 +8836,7 @@ function populateIcsDescriptionDropdown(selectedValue = "") {
 
     if (optionsList) {
         optionsList.innerHTML = options.map((entry) => `
-            <div class="ics-option-item" data-value="${escapeHtml(entry.description)}" data-text="${escapeHtml(entry.description)}" data-asset-id="${escapeHtml(entry.assetId)}">
+            <div class="ics-option-item" tabindex="-1" data-value="${escapeHtml(entry.description)}" data-text="${escapeHtml(entry.description)}" data-asset-id="${escapeHtml(entry.assetId)}">
                 <div class="ics-option-main">
                     <span class="ics-option-title">${escapeHtml(entry.description)}</span>
                     ${entry.inventoryItemNo ? `<span class="ics-option-subtitle">Item No: ${escapeHtml(entry.inventoryItemNo)}</span>` : ""}
@@ -8856,6 +8856,23 @@ function populateIcsDescriptionDropdown(selectedValue = "") {
                 const desc = itemEl.dataset.value;
                 const aid = itemEl.dataset.assetId;
                 selectIcsDescriptionItem(desc, aid);
+            });
+            itemEl.addEventListener("keydown", (e) => {
+                const visibleItems = Array.from(optionsList.querySelectorAll(".ics-option-item"))
+                    .filter((option) => option.style.display !== "none");
+                const currentIndex = visibleItems.indexOf(itemEl);
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const direction = e.key === "ArrowDown" ? 1 : -1;
+                    const nextItem = visibleItems[currentIndex + direction];
+                    if (nextItem) {
+                        nextItem.focus();
+                        nextItem.scrollIntoView({ block: "nearest" });
+                    }
+                } else if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    selectIcsDescriptionItem(itemEl.dataset.value, itemEl.dataset.assetId);
+                }
             });
         });
     }
