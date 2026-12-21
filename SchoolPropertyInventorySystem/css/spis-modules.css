@@ -819,6 +819,7 @@ textarea:focus {
 }
 
 input[readonly],
+textarea[readonly],
 select#accountable:disabled {
   background-color: #f8fafc;
   color: #64748b;

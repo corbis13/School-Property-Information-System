@@ -8872,6 +8872,7 @@ function populateIcsDescriptionDropdown(selectedValue = "") {
                 } else if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     selectIcsDescriptionItem(itemEl.dataset.value, itemEl.dataset.assetId);
+                    if (e.key === "Enter") document.querySelector("#icsQuantity")?.focus();
                 }
             });
         });
