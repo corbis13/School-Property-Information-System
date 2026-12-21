@@ -37,6 +37,7 @@ Both entry pages use `images/spis_video.mp4` as a muted, looping background vide
   - The linked personnel profile displays the signed-in Google account's profile picture; other profiles remain view-only for Users.
   - **Add ICS** – opens a modal duplicate of the ICS template with **Received By** locked to the selected personnel. Selecting an inventory item auto-fills item no., unit, unit cost and total. Saving creates the ICS record and updates the asset's accountable person.
 - **Tabs** – Properties, History, Documents, Activity Log. The Properties tab lists the person's ICS records plus assets assigned to them that are still pending an ICS.
+- **Properties actions** – issued ICS records have an **Open ICS PDF** button. Assets pending an ICS have a **Create ICS Slip** button. The previous arrow shortcut to open the ICS or Inventory module has been removed.
 
 ### ICS → Inventory accountability sync
 

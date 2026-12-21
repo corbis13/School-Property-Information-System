@@ -3821,17 +3821,11 @@
                       '<button type="button" class="personnel-action-btn" title="Open ICS PDF" onclick="viewPersonnelSlipPdf(\'' + safeEscape(rec.icsNo) + '\')">' +
                       '<i class="fa-solid fa-file-pdf text-red-500"></i>' +
                       '</button>' +
-                      '<button type="button" class="personnel-action-btn" title="Edit in Inventory Custodian Slip card" onclick="viewPersonnelInIcs(\'' + safeEscape(rec.icsNo) + '\', ' + (rec.rawSlip && rec.rawSlip.id ? ('\'' + safeEscape(rec.rawSlip.id) + '\'') : 'null') + ')">' +
-                      '<i class="fa-solid fa-arrow-up-right-from-square text-[#078f95]"></i>' +
-                      '</button>' +
                       '</div>';
                   } else {
                     actionsHtml = '<div class="flex items-center justify-center gap-1">' +
                       '<button type="button" class="personnel-action-btn" title="Create ICS Slip in ICS Module" onclick="createIcsForPersonnelAsset(\'' + safeEscape(rec.inventoryItemNo) + '\', \'' + safeEscape(rec.description) + '\')">' +
                       '<i class="fa-solid fa-file-circle-plus text-[#078f95]"></i>' +
-                      '</button>' +
-                      '<button type="button" class="personnel-action-btn" title="View in Inventory" onclick="if(typeof showModule===\'function\'){showModule(\'inventory\');}">' +
-                      '<i class="fa-solid fa-arrow-up-right-from-square text-slate-400"></i>' +
                       '</button>' +
                       '</div>';
                   }
@@ -3917,133 +3911,6 @@
                     }
                   }
                 }
-              };
-
-              window.viewPersonnelInIcs = function (icsNo, slipId) {
-                if (typeof showModule === "function") {
-                  showModule("document");
-                }
-                setTimeout(function () {
-                  var targetIdentifier = slipId || icsNo;
-                  var editSuccess = false;
-
-                  if (typeof window.editInventoryCustodianSlip === "function") {
-                    editSuccess = window.editInventoryCustodianSlip(targetIdentifier);
-                  } else if (typeof editInventoryCustodianSlip === "function") {
-                    editSuccess = editInventoryCustodianSlip(targetIdentifier);
-                  }
-
-                  // Find the accountability record from personnelPropertiesList
-                  var activePropRec = (Array.isArray(personnelPropertiesList))
-                    ? personnelPropertiesList.find(function(p) {
-                        return (slipId && p.rawSlip && (p.rawSlip.id === slipId || String(p.rawSlip.id) === String(slipId))) ||
-                               (icsNo && String(p.icsNo || "").trim().toLowerCase() === String(icsNo).trim().toLowerCase());
-                      })
-                    : null;
-
-                  var slipsList = (Array.isArray(window.inventoryCustodianSlips) && window.inventoryCustodianSlips.length > 0)
-                    ? window.inventoryCustodianSlips
-                    : ((typeof inventoryCustodianSlips !== "undefined" && Array.isArray(inventoryCustodianSlips)) ? inventoryCustodianSlips : []);
-
-                  var slip = slipsList.find(function (s) {
-                    return (slipId && (s.id === slipId || String(s.id) === String(slipId) || (s.dbItemId && String(s.dbItemId) === String(slipId)))) ||
-                           (icsNo && String(s.icsNo || "").trim().toLowerCase() === String(icsNo).trim().toLowerCase());
-                  }) || (activePropRec ? activePropRec.rawSlip : null);
-
-                  var matchedAsset = (typeof findAssetForSlip === "function" && slip)
-                    ? findAssetForSlip(slip, (Array.isArray(window.inventoryData) ? window.inventoryData : (typeof items !== "undefined" ? items : [])))
-                    : (activePropRec ? activePropRec.rawAsset : null);
-
-                  if (!editSuccess && slip) {
-                    var setVal = function (id, v) { var el = document.getElementById(id); if (el) el.value = v || ""; };
-                    setVal("icsEditingId", slip.id || "");
-                    setVal("icsEntityName", slip.entityName || "");
-                    setVal("icsFundCluster", slip.fundCluster || "");
-                    setVal("icsNo", slip.icsNo || "");
-                    setVal("icsInventoryItemNo", slip.inventoryItemNo || "");
-                    setVal("icsQuantity", slip.quantity || "");
-                    setVal("icsUnit", slip.unit || "");
-                    setVal("icsUnitCost", slip.unitCost || "");
-                    setVal("icsTotalCost", slip.totalCost || "");
-                    setVal("icsEstimatedUsefulLife", slip.estimatedUsefulLife || "");
-                    setVal("icsReceivedFrom", slip.receivedFrom || "");
-                    setVal("icsReceivedBy", slip.receivedBy || (window.activePersonnel ? window.activePersonnel.teacher_name : ""));
-                    setVal("icsReceivedFromDate", slip.receivedFromDate || "");
-                    setVal("icsReceivedByDate", slip.receivedByDate || "");
-
-                    var descEl = document.getElementById("icsDescription");
-                    if (descEl && slip.description) {
-                      var hasOpt = Array.from(descEl.options).some(function (opt) { return opt.value === slip.description; });
-                      if (!hasOpt) {
-                        var newOpt = document.createElement("option");
-                        newOpt.value = slip.description;
-                        newOpt.textContent = slip.description;
-                        descEl.appendChild(newOpt);
-                      }
-                      descEl.value = slip.description;
-                    }
-
-                    var titleEl = document.getElementById("icsFormTitle");
-                    if (titleEl) titleEl.textContent = "Edit Inventory Custodian Slip";
-                  }
-
-                  // 1. Guarantee Additional Item is loaded
-                  var resolvedAdditional = (activePropRec && activePropRec.additionalItem) ||
-                                           (slip && slip.additionalItem) ||
-                                           (matchedAsset ? (matchedAsset.additionalItem || matchedAsset.additional_item) : "") ||
-                                           "";
-                  var addEl = document.getElementById("icsAdditionalItem");
-                  if (addEl && resolvedAdditional) {
-                    addEl.value = resolvedAdditional;
-                  }
-
-                  // 2. Guarantee From Position/Office is loaded
-                  var resolvedFromPos = (slip && slip.receivedFromPosition) || "";
-                  if (!resolvedFromPos && slip && slip.receivedFrom && typeof signatoryEntries !== "undefined") {
-                    var sMatch = signatoryEntries.find(function(s) {
-                      return String(s.name || "").trim().toLowerCase() === String(slip.receivedFrom || "").trim().toLowerCase();
-                    });
-                    if (sMatch && sMatch.position) resolvedFromPos = sMatch.position;
-                  }
-                  var fromPosEl = document.getElementById("icsReceivedFromPosition");
-                  if (fromPosEl && resolvedFromPos) {
-                    fromPosEl.value = resolvedFromPos;
-                  }
-
-                  // 3. Guarantee Recipient Position/Office is loaded
-                  var resolvedByPos = (slip && slip.receivedByPosition) || "";
-                  if (!resolvedByPos) {
-                    if (window.activePersonnel && window.activePersonnel.plantilla_position) {
-                      resolvedByPos = window.activePersonnel.plantilla_position;
-                    } else if (slip && slip.receivedBy && typeof teacherOptions !== "undefined") {
-                      var tMatch = teacherOptions.find(function(t) {
-                        return String(t.name || "").trim().toLowerCase() === String(slip.receivedBy || "").trim().toLowerCase();
-                      });
-                      if (tMatch && tMatch.position) resolvedByPos = tMatch.position;
-                    }
-                  }
-                  var byPosEl = document.getElementById("icsReceivedByPosition");
-                  if (byPosEl && resolvedByPos) {
-                    byPosEl.value = resolvedByPos;
-                  }
-
-                  var searchEl = document.querySelector("#icsSlipSearchInput");
-                  if (searchEl && icsNo) {
-                    searchEl.value = icsNo;
-                    if (typeof renderInventoryCustodianSlipTable === "function") {
-                      renderInventoryCustodianSlipTable();
-                    }
-                  }
-
-                  var formEl = document.querySelector("#icsSlipForm");
-                  if (formEl) {
-                    formEl.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }
-
-                  if (typeof showToast === "function") {
-                    showToast("Editing Inventory Custodian Slip " + (icsNo || ""));
-                  }
-                }, 100);
               };
 
               window.loadPersonnelFromDatabase = async function () {
