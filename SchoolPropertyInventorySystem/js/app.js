@@ -5006,6 +5006,7 @@ function renderTable() {
                     <button type="button" data-action="qr" data-id="${escapeHtml(item.assetId)}">QR</button>
                     <button type="button" data-action="edit" data-id="${escapeHtml(item.assetId)}">Edit</button>
                     <button type="button" data-action="delete" data-id="${escapeHtml(item.assetId)}">Delete</button>
+                    <button type="button" data-action="ics" data-id="${escapeHtml(item.assetId)}" title="${isIssuedOnIcs ? "ICS already generated" : "Open or create an ICS for this item"}" ${isIssuedOnIcs ? "disabled aria-disabled=\"true\"" : ""}>ICS</button>
                 </div>
             </td>
         `;
@@ -7028,6 +7029,27 @@ async function handleTableClick(event) {
         fillForm(item);
         renderQr();
         showModule("inventory");
+        return;
+    }
+
+    if (button.dataset.action === "ics") {
+        const itemNo = getAssetInventoryItemNo(item);
+        const existingSlip = inventoryCustodianSlips.find((slip) =>
+            String(slip.assetId || "") === String(item.assetId) ||
+            (itemNo && String(slip.inventoryItemNo || "") === String(itemNo))
+        );
+        if (existingSlip) {
+            editInventoryCustodianSlip(existingSlip.id);
+            return;
+        }
+
+        resetInventoryCustodianSlipForm();
+        showModule("document");
+        selectIcsDescriptionItem(getIcsAssetDescription(item), item.assetId);
+        const quantityInput = document.querySelector("#icsQuantity");
+        if (quantityInput) quantityInput.value = String(item.onHand ?? item.quantity ?? 1);
+        updateInventoryCustodianSlipTotal();
+        document.querySelector("#icsNo")?.focus();
         return;
     }
 
