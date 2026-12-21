@@ -3655,17 +3655,6 @@ body[data-theme="light"] .badge {
     text-overflow: ellipsis;
 }
 
-.row-actions button[data-action="ics"]:disabled,
-.row-actions button[data-action="ics"]:disabled:hover {
-    color: #9ca3af !important;
-    background: #e5e7eb !important;
-    border-color: #d1d5db !important;
-    box-shadow: none !important;
-    transform: none !important;
-    opacity: 1;
-    cursor: not-allowed;
-}
-
 body[data-theme="light"] .row-actions button,
 body[data-theme="light"] .secondary-button,
 body[data-theme="light"] .ghost-button,

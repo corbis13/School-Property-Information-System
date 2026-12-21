@@ -3408,6 +3408,17 @@ body[data-theme="dark"] .row-actions button[data-action="delete"]:hover {
   border-color: rgba(239, 68, 68, 0.4) !important;
 }
 
+td .row-actions button[data-action="ics"]:disabled,
+td .row-actions button[data-action="ics"]:disabled:hover {
+  color: #9ca3af !important;
+  background: #e5e7eb !important;
+  border-color: #d1d5db !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 /* Dropdowns and Navigation Enhancements */
 /* Windows Desktop view: hide topNavMenu (min-width: 768px); only display in mobile view */
 @media (min-width: 768px) {
