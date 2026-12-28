@@ -30,6 +30,28 @@
   overflow-y: auto;
 }
 
+#savedDocumentsPanel .ics-slip-description-column {
+  width: 22.5% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+#savedDocumentsPanel .ics-slip-table-wrap table {
+  width: 100% !important;
+  min-width: 850px;
+  table-layout: fixed !important;
+}
+
+#savedDocumentsPanel .ics-slip-unit-column {
+  width: 6% !important;
+  min-width: 0 !important;
+}
+
+#savedDocumentsPanel .ics-slip-recipient-column {
+  width: 11.5% !important;
+}
+
 .ics-slip-number-group {
   vertical-align: top;
   font-weight: 700;

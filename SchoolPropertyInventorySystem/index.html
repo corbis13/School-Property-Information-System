@@ -122,7 +122,7 @@
       box-shadow: 0 8px 16px -4px rgba(15, 23, 42, 0.08), 0 3px 6px -2px rgba(15, 23, 42, 0.04);
     }
   </style>
-  <link rel="stylesheet" href="css/spis-modules.css?v=20261119_split_auth_vp8">
+  <link rel="stylesheet" href="css/spis-modules.css?v=20261230_ics_recipient_115">
   <!-- Font Awesome – used by Personnel Accountability module -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 </head>
@@ -1568,15 +1568,24 @@
                         </div>
                         <div class="table-wrap ics-slip-table-wrap">
                             <table>
+                                <colgroup>
+                                    <col style="width:42px;">
+                                    <col style="width:12%;">
+                                    <col class="ics-slip-description-column" style="width:22.5%;">
+                                    <col><col>
+                                    <col class="ics-slip-unit-column" style="width:6%;">
+                                    <col class="ics-slip-recipient-column" style="width:11.5%;">
+                                    <col><col>
+                                </colgroup>
                                 <thead>
                                     <tr>
                                         <th class="ics-group-toggle-column" aria-label="Expand or collapse item group"></th>
                                         <th>ICS No.</th>
-                                        <th>Description</th>
+                                        <th class="ics-slip-description-column">Description</th>
                                         <th>Inventory Item No.</th>
                                         <th>Quantity</th>
-                                        <th>Unit</th>
-                                        <th>Recipient</th>
+                                        <th class="ics-slip-unit-column">Unit</th>
+                                        <th class="ics-slip-recipient-column">Recipient</th>
                                         <th>Total Cost</th>
                                         <th>Actions</th>
                                     </tr>

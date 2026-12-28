@@ -9116,11 +9116,11 @@ function renderInventoryCustodianSlipTable() {
             return visibleItems.map((slip, index) => `
             <tr${duplicateIcsSlips.has(slip) || (isCollapsed && groupHasDuplicate) ? ' class="duplicate-number-row" title="This ICS group contains a duplicate Inventory Item No."' : ""}>
                 ${index === 0 ? `<td class="ics-group-toggle-cell" rowspan="${visibleItems.length}">${group.slips.length > 1 ? `<button type="button" class="ics-group-toggle" data-ics-group-toggle="${escapeHtml(group.key)}" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? "Expand" : "Collapse"} items for ICS No. ${escapeHtml(group.icsNo)}">${isCollapsed ? "+" : "-"}</button>` : ""}</td><td class="ics-slip-number-group" rowspan="${visibleItems.length}">${escapeHtml(group.icsNo || "-")}</td>` : ""}
-                <td>${escapeHtml(slip.description)}</td>
+                <td class="ics-slip-description-column">${escapeHtml(slip.description)}</td>
                 <td>${escapeHtml(slip.inventoryItemNo || "-")}</td>
                 <td>${escapeHtml(slip.quantity ?? "-")}</td>
-                <td>${escapeHtml(slip.unit || "-")}</td>
-                <td>${escapeHtml(slip.receivedBy || "-")}</td>
+                <td class="ics-slip-unit-column">${escapeHtml(slip.unit || "-")}</td>
+                <td class="ics-slip-recipient-column">${escapeHtml(slip.receivedBy || "-")}</td>
                 <td>${escapeHtml(formatPeso(Number(slip.totalCost) || 0))}</td>
                 <td>
                     <div class="row-actions">
