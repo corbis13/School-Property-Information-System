@@ -4981,7 +4981,14 @@ function hasIssuedInventoryCustodianSlip(item) {
 }
 
 function renderTable() {
-    const filteredItems = getFilteredItems();
+    const filteredItems = getFilteredItems().slice().sort((first, second) => {
+        const firstNumber = String(first.semiExpandableNo || first.semi_expandable_no || first.propertyNo || first.property_no || "").trim();
+        const secondNumber = String(second.semiExpandableNo || second.semi_expandable_no || second.propertyNo || second.property_no || "").trim();
+        const firstMissing = !firstNumber || firstNumber === "-";
+        const secondMissing = !secondNumber || secondNumber === "-";
+        if (firstMissing !== secondMissing) return firstMissing ? 1 : -1;
+        return secondNumber.localeCompare(firstNumber, undefined, { numeric: true, sensitivity: "base" });
+    });
     const totalPages = Math.max(1, Math.ceil(filteredItems.length / inventoryRowsPerPage));
     const duplicateInventoryItems = new Set();
     findDuplicateNumberGroups(items, (item) => [
