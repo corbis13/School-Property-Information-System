@@ -2596,6 +2596,40 @@ function updatePropertyNumberFieldVisibility() {
     updateSemiExpandableNoDuplicateState();
 }
 
+function getNextPropertyNumber(classification) {
+    const isSep = classification === "SEP";
+    if (!isSep && classification !== "PPE") return "";
+
+    const numberKey = isSep ? "semiExpandableNo" : "propertyNo";
+    const snakeNumberKey = isSep ? "semi_expandable_no" : "property_no";
+    const currentAssetId = String(dom.editingId.value || "").trim();
+    const matchingItems = items
+        .filter((item) => {
+            if (currentAssetId && String(item.assetId || item.asset_id || "").trim() === currentAssetId) return false;
+            const itemClassification = String(item.propertyClassification || item.property_classification || "").trim().toUpperCase();
+            const number = String(item[numberKey] || item[snakeNumberKey] || "").trim();
+            return number && (!itemClassification || itemClassification === classification);
+        })
+        .sort((a, b) => {
+            const aDate = Date.parse(a.createdAt || a.created_at || "") || 0;
+            const bDate = Date.parse(b.createdAt || b.created_at || "") || 0;
+            return bDate - aDate;
+        });
+
+    const latest = matchingItems[0];
+    const latestNumber = String(latest?.[numberKey] || latest?.[snakeNumberKey] || "").trim();
+    const match = latestNumber.match(/^(.*?)(\d+)$/);
+    if (!match) return "";
+
+    return `${match[1]}${String(Number(match[2]) + 1).padStart(match[2].length, "0")}`;
+}
+
+function suggestNextPropertyNumber(input, classification) {
+    if (!input || input.value.trim()) return;
+    const suggestion = getNextPropertyNumber(classification);
+    if (suggestion) input.value = suggestion;
+}
+
 function findDuplicateSemiExpandableNo(value, excludedAssetId = "") {
     const normalizedValue = String(value || "").trim().toLocaleLowerCase();
     if (!normalizedValue) return null;
@@ -7937,6 +7971,8 @@ function wireEvents() {
     dom.inventoryType.addEventListener("change", updateSupplierFieldVisibility);
     dom.propertyClassification.addEventListener("change", updatePropertyNumberFieldVisibility);
     dom.propertyClassification.addEventListener("change", notifyPropertyClassificationMismatch);
+    dom.propertyNo.addEventListener("focus", () => suggestNextPropertyNumber(dom.propertyNo, "PPE"));
+    dom.semiExpandableNo.addEventListener("focus", () => suggestNextPropertyNumber(dom.semiExpandableNo, "SEP"));
     dom.semiExpandableNo.addEventListener("input", updateSemiExpandableNoDuplicateState);
     dom.propertyWarningCloseBtn.addEventListener("click", closePropertyClassificationWarning);
     dom.propertyClassificationWarningModal.addEventListener("click", (event) => {
