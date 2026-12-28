@@ -4990,6 +4990,15 @@ function renderTable() {
         const firstMissing = !firstNumber || firstNumber === "-";
         const secondMissing = !secondNumber || secondNumber === "-";
         if (firstMissing !== secondMissing) return firstMissing ? 1 : -1;
+        const firstYearMatch = firstNumber.match(/\b((?:19|20)\d{2})\b/);
+        const secondYearMatch = secondNumber.match(/\b((?:19|20)\d{2})\b/);
+        const firstYear = firstYearMatch ? Number(firstYearMatch[1]) : null;
+        const secondYear = secondYearMatch ? Number(secondYearMatch[1]) : null;
+        if (firstYear !== secondYear) {
+            if (firstYear === null) return 1;
+            if (secondYear === null) return -1;
+            return secondYear - firstYear;
+        }
         return secondNumber.localeCompare(firstNumber, undefined, { numeric: true, sensitivity: "base" });
     });
     const totalPages = Math.max(1, Math.ceil(filteredItems.length / inventoryRowsPerPage));
