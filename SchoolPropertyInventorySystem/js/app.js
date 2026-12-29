@@ -96,6 +96,14 @@ const dom = {
     propertyImagesPreview: document.querySelector("#propertyImagesPreview"),
     propertyImagesStatus: document.querySelector("#propertyImagesStatus"),
     table: document.querySelector("#inventoryTable"),
+    icsBulkActions: document.querySelector("#icsBulkActions"),
+    icsBulkSelectionCount: document.querySelector("#icsBulkSelectionCount"),
+    generateSelectedIcsBtn: document.querySelector("#generateSelectedIcsBtn"),
+    clearSelectedIcsBtn: document.querySelector("#clearSelectedIcsBtn"),
+    icsBatchReview: document.querySelector("#icsBatchReview"),
+    icsBatchItems: document.querySelector("#icsBatchItems"),
+    icsBatchIcsNoInput: document.querySelector("#icsBatchIcsNoInput"),
+    cancelIcsBatchBtn: document.querySelector("#cancelIcsBatchBtn"),
     emptyState: document.querySelector("#emptyState"),
     pagination: document.querySelector("#inventoryPagination"),
     searchInput: document.querySelector("#searchInput"),
@@ -212,6 +220,9 @@ const rspiReportStorageKey = "propertyInventoryRspiReports";
 const qrDownloadHistoryStorageKey = "propertyInventoryQrDownloadHistory";
 const qrDownloadedFileNamesStorageKey = "propertyInventoryQrDownloadedFileNames";
 let inventoryCustodianSlips = [];
+const selectedIcsAssetIds = new Set();
+let icsBatchItems = [];
+let isIcsBatchMode = false;
 const collapsedIcsSlipGroups = new Set();
 let rspiReports = [];
 let activeRspiReportId = "";
@@ -4984,6 +4995,10 @@ function hasIssuedInventoryCustodianSlip(item) {
 }
 
 function renderTable() {
+    Array.from(selectedIcsAssetIds).forEach((assetId) => {
+        const asset = items.find((item) => String(item.assetId) === assetId);
+        if (!asset || hasIssuedInventoryCustodianSlip(asset)) selectedIcsAssetIds.delete(assetId);
+    });
     const filteredItems = getFilteredItems().slice().sort((first, second) => {
         const firstNumber = String(first.semiExpandableNo || first.semi_expandable_no || first.propertyNo || first.property_no || "").trim();
         const secondNumber = String(second.semiExpandableNo || second.semi_expandable_no || second.propertyNo || second.property_no || "").trim();
@@ -5036,7 +5051,7 @@ function renderTable() {
             row.classList.add("bg-emerald-50/80", "transition-colors", "duration-500");
         }
         row.innerHTML = `
-            <td><span class="inventory-number-ics-indicator"><input type="checkbox" aria-label="${isIssuedOnIcs ? "Issued on an ICS" : "Not issued on an ICS"}" title="${isIssuedOnIcs ? "Issued on an ICS" : "Not issued on an ICS"}" disabled ${isIssuedOnIcs ? "checked" : ""}><span>${escapeHtml(inventoryNumber)}</span></span></td>
+            <td><span class="inventory-number-ics-indicator"><input class="ics-inventory-row-select" type="checkbox" data-ics-select-asset="${escapeHtml(item.assetId)}" aria-label="${isIssuedOnIcs ? "ICS already generated" : `Select ${inventoryNumber} for ICS`}" ${isIssuedOnIcs ? "disabled checked title=\"ICS already generated\"" : `title="Select item for ICS" ${selectedIcsAssetIds.has(String(item.assetId)) ? "checked" : ""}`}><span>${escapeHtml(inventoryNumber)}</span></span></td>
             <td>
                 <span class="item-title">
                     <strong>${escapeHtml(item.itemBrandModel || item.item_brand_model || item.description || item.desc || "")}</strong>
@@ -5075,6 +5090,14 @@ function renderTable() {
     } else {
         dom.pagination.innerHTML = "";
     }
+    renderIcsBulkSelection();
+}
+
+function renderIcsBulkSelection() {
+    if (dom.icsBulkActions) dom.icsBulkActions.hidden = false;
+    const selectedCount = selectedIcsAssetIds.size;
+    if (dom.icsBulkSelectionCount) dom.icsBulkSelectionCount.textContent = `${selectedCount} item${selectedCount === 1 ? "" : "s"} selected`;
+    if (dom.generateSelectedIcsBtn) dom.generateSelectedIcsBtn.disabled = selectedCount === 0;
 }
 
 function renderQr() {
@@ -8003,6 +8026,67 @@ function wireEvents() {
         }
     });
     dom.table.addEventListener("click", handleTableClick);
+    dom.table.addEventListener("change", (event) => {
+        const checkbox = event.target.closest("input[data-ics-select-asset]");
+        if (!checkbox) return;
+        const assetId = String(checkbox.dataset.icsSelectAsset || "");
+        if (!assetId) return;
+        if (checkbox.checked) selectedIcsAssetIds.add(assetId);
+        else selectedIcsAssetIds.delete(assetId);
+        renderTable();
+    });
+    dom.generateSelectedIcsBtn?.addEventListener("click", beginIcsBatch);
+    dom.icsBatchIcsNoInput?.addEventListener("input", () => {
+        document.querySelector("#icsNo").value = dom.icsBatchIcsNoInput.value;
+    });
+    [
+        ["icsBatchReceivedFrom", "icsReceivedFrom", "icsBatchReceivedFromPosition", "icsReceivedFromPosition"],
+        ["icsBatchReceivedBy", "icsReceivedBy", "icsBatchReceivedByPosition", "icsReceivedByPosition"]
+    ].forEach(([batchId, sourceId, batchPositionId, sourcePositionId]) => {
+        document.getElementById(batchId)?.addEventListener("change", (event) => {
+            const source = document.getElementById(sourceId);
+            source.value = event.target.value;
+            source.dispatchEvent(new Event("change", { bubbles: true }));
+            document.getElementById(batchPositionId).value = document.getElementById(sourcePositionId).value;
+        });
+    });
+    [
+        ["icsBatchReceivedFromDate", "icsReceivedFromDate"],
+        ["icsBatchReceivedByDate", "icsReceivedByDate"]
+    ].forEach(([batchId, sourceId]) => {
+        document.getElementById(batchId)?.addEventListener("input", (event) => {
+            document.getElementById(sourceId).value = event.target.value;
+        });
+    });
+    dom.clearSelectedIcsBtn?.addEventListener("click", () => {
+        selectedIcsAssetIds.clear();
+        renderTable();
+    });
+    dom.cancelIcsBatchBtn?.addEventListener("click", () => {
+        resetInventoryCustodianSlipForm();
+        showModule("inventory", "propertyListPanel");
+    });
+    dom.icsBatchItems?.addEventListener("input", (event) => {
+        const row = event.target.closest("tr[data-ics-batch-asset]");
+        if (!row) return;
+        const entry = icsBatchItems.find((item) => String(item.assetId) === String(row.dataset.icsBatchAsset));
+        if (!entry) return;
+        if (event.target.matches("[data-ics-batch-quantity]")) entry.quantity = event.target.value;
+        if (event.target.matches("[data-ics-batch-useful-life]")) entry.estimatedUsefulLife = event.target.value;
+    });
+    dom.icsBatchItems?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-ics-batch-remove]");
+        if (!button) return;
+        const removedId = String(button.dataset.icsBatchRemove || "");
+        icsBatchItems = icsBatchItems.filter((item) => String(item.assetId) !== removedId);
+        if (!icsBatchItems.length) {
+            resetInventoryCustodianSlipForm();
+            showModule("inventory", "propertyListPanel");
+            return;
+        }
+        document.querySelector("#icsFormTitle").textContent = `Inventory Custodian Slip (${icsBatchItems.length} items)`;
+        renderIcsBatchItems();
+    });
     dom.pagination.addEventListener("click", (event) => {
         const button = event.target.closest("[data-page]");
         if (!button) return;
@@ -8725,6 +8809,44 @@ async function saveInventoryCustodianSlipToDatabase(action, slip) {
     }
 }
 
+async function saveInventoryCustodianSlipBatchToDatabase(slips) {
+    if (!Array.isArray(slips) || !slips.length) return;
+    const headerPayload = getInventoryCustodianSlipHeaderPayload(slips[0]);
+    const icsNo = String(slips[0].icsNo || "").trim().toLocaleLowerCase();
+    const existingRows = inventoryCustodianSlips.filter((entry) =>
+        entry.dbSlipId && String(entry.icsNo || "").trim().toLocaleLowerCase() === icsNo
+    );
+    let slipId = existingRows[0]?.dbSlipId || null;
+
+    if (slipId) {
+        const headerResponse = await requestInventoryCustodianSlipDatabase(`ics_slips?id=eq.${encodeURIComponent(slipId)}`, {
+            method: "PATCH",
+            body: JSON.stringify(headerPayload)
+        });
+        const updatedHeaders = await headerResponse.json();
+        if (!Array.isArray(updatedHeaders) || !updatedHeaders.length) throw new Error("Supabase did not update the ICS header.");
+    } else {
+        const headerResponse = await requestInventoryCustodianSlipDatabase("ics_slips", {
+            method: "POST",
+            body: JSON.stringify(headerPayload)
+        });
+        const headerRows = await headerResponse.json();
+        slipId = headerRows[0]?.id || null;
+        if (!slipId) throw new Error("An ICS header could not be created for the selected items.");
+    }
+
+    const startLineNo = Math.max(0, ...existingRows.map((entry) => Number(entry.lineNo) || 0));
+    const itemPayloads = slips.map((slip, index) => getInventoryCustodianSlipItemPayload(slip, slipId, startLineNo + index + 1));
+    const itemResponse = await requestInventoryCustodianSlipDatabase("ics_slip_items", {
+        method: "POST",
+        body: JSON.stringify(itemPayloads)
+    });
+    const insertedItems = await itemResponse.json();
+    if (!Array.isArray(insertedItems) || insertedItems.length !== itemPayloads.length) {
+        throw new Error("Supabase did not save every selected ICS item.");
+    }
+}
+
 async function deleteInventoryCustodianSlipFromDatabase(slip) {
     if (!slip) return;
     const sameSlipRows = inventoryCustodianSlips.filter((entry) => slip.dbSlipId && entry.dbSlipId === slip.dbSlipId);
@@ -8767,6 +8889,12 @@ function resetInventoryCustodianSlipForm() {
     document.querySelector("#icsNo").value = "";
     document.querySelector("#icsTotalCost").value = "";
     document.querySelector("#icsFormTitle").textContent = "Inventory Custodian Slip";
+    isIcsBatchMode = false;
+    icsBatchItems = [];
+    setIcsSingleItemFieldsVisible(true);
+    if (dom.icsBatchReview) dom.icsBatchReview.hidden = true;
+    if (dom.icsBatchItems) dom.icsBatchItems.innerHTML = "";
+    setIcsBatchSharedFieldsVisible(false);
 
     const descSearch = document.querySelector("#icsDescriptionSearch");
     if (descSearch) descSearch.value = "";
@@ -8774,6 +8902,174 @@ function resetInventoryCustodianSlipForm() {
     if (descSelect) descSelect.value = "";
     closeIcsDropdownMenu();
     filterIcsDropdownOptions("");
+}
+
+function setIcsSingleItemFieldsVisible(visible) {
+    const fieldIds = [
+        "icsInventoryItemNoField", "icsSingleDescriptionField", "icsAdditionalItemField", "icsUnitField",
+        "icsQuantityField", "icsUnitCostField", "icsTotalCostField", "icsUsefulLifeField"
+    ];
+    fieldIds.forEach((id) => {
+        const field = document.getElementById(id);
+        if (field) field.hidden = !visible;
+    });
+    ["icsAdditionalUnitRow", "icsQuantityCostRow", "icsTotalLifeRow"].forEach((id) => {
+        const row = document.getElementById(id);
+        if (row) row.hidden = !visible;
+    });
+    ["icsInventoryItemNo", "icsDescriptionSearch", "icsUnit", "icsQuantity", "icsUnitCost"].forEach((id) => {
+        const input = document.getElementById(id);
+        if (input) input.required = visible && ["icsInventoryItemNo", "icsDescriptionSearch", "icsUnit", "icsQuantity", "icsUnitCost"].includes(id);
+    });
+}
+
+function setIcsBatchSharedFieldsVisible(batchMode) {
+    const batchFields = document.querySelector(".ics-batch-shared-fields");
+    const numberField = document.querySelector("#icsNoField");
+    const signatoryFields = document.querySelector("#icsSignatoriesFields");
+    if (batchFields) batchFields.hidden = !batchMode;
+    if (numberField) numberField.hidden = batchMode;
+    if (signatoryFields) signatoryFields.hidden = batchMode;
+    const standardIcsNo = document.querySelector("#icsNo");
+    if (standardIcsNo) standardIcsNo.required = !batchMode;
+}
+
+function initializeIcsBatchSharedFields() {
+    const fieldPairs = [
+        ["icsReceivedFrom", "icsBatchReceivedFrom"],
+        ["icsReceivedBy", "icsBatchReceivedBy"]
+    ];
+    fieldPairs.forEach(([sourceId, batchId]) => {
+        const source = document.getElementById(sourceId);
+        const batch = document.getElementById(batchId);
+        if (!source || !batch) return;
+        batch.innerHTML = source.innerHTML;
+        batch.value = source.value;
+    });
+    const inputPairs = [
+        ["icsNo", "icsBatchIcsNoInput"],
+        ["icsReceivedFromPosition", "icsBatchReceivedFromPosition"],
+        ["icsReceivedFromDate", "icsBatchReceivedFromDate"],
+        ["icsReceivedByPosition", "icsBatchReceivedByPosition"],
+        ["icsReceivedByDate", "icsBatchReceivedByDate"]
+    ];
+    inputPairs.forEach(([sourceId, batchId]) => {
+        const source = document.getElementById(sourceId);
+        const batch = document.getElementById(batchId);
+        if (source && batch) batch.value = source.value;
+    });
+}
+
+function beginIcsBatch() {
+    const selectedAssets = Array.from(selectedIcsAssetIds)
+        .map((assetId) => items.find((item) => String(item.assetId) === assetId))
+        .filter((item) => item && !hasIssuedInventoryCustodianSlip(item));
+    if (!selectedAssets.length) {
+        showToast("Select at least one item without an ICS first.");
+        return;
+    }
+    const fundClusters = new Set(selectedAssets.map((asset) => String(asset.fundCluster || "").trim().toLocaleLowerCase()));
+    if (fundClusters.size > 1) {
+        showToast("Select items from the same fund cluster to create one ICS batch.");
+        return;
+    }
+
+    resetInventoryCustodianSlipForm();
+    isIcsBatchMode = true;
+    setIcsBatchSharedFieldsVisible(true);
+    initializeIcsBatchSharedFields();
+    icsBatchItems = selectedAssets.map((asset) => ({
+        assetId: asset.assetId,
+        quantity: String(Math.max(1, Math.floor(Number(asset.onHand ?? asset.quantity ?? 1) || 1))),
+        estimatedUsefulLife: String(asset.estimatedUsefulLife ?? asset.est_useful_life ?? "")
+    }));
+    setIcsSingleItemFieldsVisible(false);
+    if (dom.icsBatchReview) dom.icsBatchReview.hidden = false;
+    document.querySelector("#icsFormTitle").textContent = `Inventory Custodian Slip (${icsBatchItems.length} items)`;
+    renderIcsBatchItems();
+
+    const firstAsset = selectedAssets[0];
+    document.querySelector("#icsFundCluster").value = firstAsset.fundCluster || "";
+    dom.icsBatchIcsNoInput?.focus();
+    showModule("document");
+}
+
+function renderIcsBatchItems() {
+    if (!dom.icsBatchItems) return;
+    dom.icsBatchItems.innerHTML = icsBatchItems.map((entry) => {
+        const asset = items.find((item) => String(item.assetId) === String(entry.assetId));
+        if (!asset) return "";
+        const inventoryNo = getAssetInventoryItemNo(asset) || "-";
+        return `<tr data-ics-batch-asset="${escapeHtml(asset.assetId)}">
+            <td>${escapeHtml(inventoryNo)}</td>
+            <td>${escapeHtml(getIcsAssetDescription(asset) || "-")}</td>
+            <td><input type="number" min="1" step="1" required aria-label="Quantity for ${escapeHtml(inventoryNo)}" data-ics-batch-quantity value="${escapeHtml(entry.quantity)}"></td>
+            <td>${escapeHtml(formatCurrency(asset.unitValue ?? 0))}</td>
+            <td><input type="text" aria-label="Estimated useful life for ${escapeHtml(inventoryNo)}" data-ics-batch-useful-life value="${escapeHtml(entry.estimatedUsefulLife)}"></td>
+            <td><button type="button" class="ics-batch-remove" data-ics-batch-remove="${escapeHtml(asset.assetId)}" aria-label="Remove ${escapeHtml(inventoryNo)} from batch">Remove</button></td>
+        </tr>`;
+    }).join("");
+}
+
+function getIcsBatchSlipsFromForm() {
+    const shared = getInventoryCustodianSlipFormData();
+    return icsBatchItems.map((entry) => {
+        const asset = items.find((item) => String(item.assetId) === String(entry.assetId));
+        if (!asset) throw new Error("One of the selected inventory items is no longer available.");
+        const quantity = Number(entry.quantity);
+        const unitCost = Number(String(asset.unitValue ?? 0).replace(/[^0-9.-]/g, "")) || 0;
+        return {
+            ...shared,
+            id: `ICS-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            dbAssetId: asset.id || asset.dbId || null,
+            assetId: asset.assetId,
+            inventoryItemNo: getAssetInventoryItemNo(asset),
+            description: getIcsAssetDescription(asset),
+            additionalItem: asset.additionalItem || "",
+            quantity: String(quantity),
+            unit: asset.unitMeasurement || "",
+            unitCost: String(unitCost),
+            totalCost: (quantity * unitCost).toFixed(2),
+            estimatedUsefulLife: String(entry.estimatedUsefulLife || "").trim(),
+            savedAt: new Date().toISOString()
+        };
+    });
+}
+
+async function saveIcsBatchFromForm() {
+    if (!isIcsBatchMode || !icsBatchItems.length) return;
+    let slips;
+    try {
+        slips = getIcsBatchSlipsFromForm();
+        if (hasInventoryCustodianSlipRemoteDatabase()) {
+            await saveInventoryCustodianSlipBatchToDatabase(slips);
+            await loadInventoryCustodianSlipsFromDatabase();
+        } else {
+            inventoryCustodianSlips.unshift(...slips);
+            saveInventoryCustodianSlips();
+        }
+        for (const slip of slips) {
+            try {
+                await updateAssetAccountablePersonFromIcs(slip);
+            } catch (error) {
+                console.warn("The ICS item saved, but its inventory accountable person could not be synchronized.", error);
+            }
+        }
+    } catch (error) {
+        console.error(error);
+        setDatabaseStatus("Local fallback is active.", "The backend could not receive the full ICS batch.");
+        showToast(`Could not save the ICS batch: ${error.message || "Please check the database connection."}`);
+        return;
+    }
+
+    slips.forEach((slip) => selectedIcsAssetIds.delete(String(slip.assetId)));
+    renderIcsGeneratedCount();
+    renderInventoryCustodianSlipTable();
+    renderRecentAssets();
+    renderTable();
+    populateIcsDescriptionDropdown("");
+    resetInventoryCustodianSlipForm();
+    showSuccessModal(`${slips.length} ICS item${slips.length === 1 ? "" : "s"} saved successfully!`, "Success", { refreshInventory: false });
 }
 
 function getIcsAssetDescription(item) {
@@ -9082,10 +9378,18 @@ function renderInventoryCustodianSlipTable() {
     });
 
     const matchesQuery = (slip) => {
+        const linkedAsset = findAssetForInventoryCustodianSlip(slip);
         return [
                 slip.description,
                 slip.icsNo,
                 slip.inventoryItemNo,
+                linkedAsset ? getCurrentAssetInventoryNumber(linkedAsset) : "",
+                linkedAsset?.propertyNo,
+                linkedAsset?.property_no,
+                linkedAsset?.semiExpandableNo,
+                linkedAsset?.semi_expandable_no,
+                linkedAsset ? getIcsAssetDescription(linkedAsset) : "",
+                linkedAsset?.serialNo,
                 slip.quantity,
                 slip.unit,
                 slip.receivedBy,
@@ -9113,11 +9417,16 @@ function renderInventoryCustodianSlipTable() {
             const isCollapsed = group.slips.length > 1 && collapsedIcsSlipGroups.has(group.key);
             const groupHasDuplicate = group.slips.some((slip) => duplicateIcsSlips.has(slip));
             const visibleItems = isCollapsed ? [group.slips[0]] : group.slips;
-            return visibleItems.map((slip, index) => `
+            return visibleItems.map((slip, index) => {
+                const linkedAsset = findAssetForInventoryCustodianSlip(slip);
+                const currentInventoryNo = linkedAsset ? getCurrentAssetInventoryNumber(linkedAsset) : "";
+                const savedInventoryNo = String(slip.inventoryItemNo || "").trim();
+                const inventoryNumberChanged = currentInventoryNo && currentInventoryNo.toLocaleLowerCase() !== savedInventoryNo.toLocaleLowerCase();
+                return `
             <tr${duplicateIcsSlips.has(slip) || (isCollapsed && groupHasDuplicate) ? ' class="duplicate-number-row" title="This ICS group contains a duplicate Inventory Item No."' : ""}>
                 ${index === 0 ? `<td class="ics-group-toggle-cell" rowspan="${visibleItems.length}">${group.slips.length > 1 ? `<button type="button" class="ics-group-toggle" data-ics-group-toggle="${escapeHtml(group.key)}" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? "Expand" : "Collapse"} items for ICS No. ${escapeHtml(group.icsNo)}">${isCollapsed ? "+" : "-"}</button>` : ""}</td><td class="ics-slip-number-group" rowspan="${visibleItems.length}">${escapeHtml(group.icsNo || "-")}</td>` : ""}
                 <td class="ics-slip-description-column">${escapeHtml(slip.description)}</td>
-                <td>${escapeHtml(slip.inventoryItemNo || "-")}</td>
+                <td>${escapeHtml(savedInventoryNo || "-")}${inventoryNumberChanged ? `<div class="ics-current-inventory-number">Current: ${escapeHtml(currentInventoryNo)}</div>` : ""}</td>
                 <td>${escapeHtml(slip.quantity ?? "-")}</td>
                 <td class="ics-slip-unit-column">${escapeHtml(slip.unit || "-")}</td>
                 <td class="ics-slip-recipient-column">${escapeHtml(slip.receivedBy || "-")}</td>
@@ -9131,7 +9440,8 @@ function renderInventoryCustodianSlipTable() {
                     </div>
                 </td>
             </tr>
-        `).join("");
+        `;
+            }).join("");
         }).join("")
         : `<tr><td colspan="9">${query ? `No records matched "<strong>${escapeHtml(query)}</strong>".` : "No Inventory Custodian Slip records yet."}</td></tr>`;
 
@@ -9144,8 +9454,26 @@ function renderInventoryCustodianSlipTable() {
     }
 }
 
+function getCurrentAssetInventoryNumber(asset) {
+    if (!asset) return "";
+    return String(
+        asset.semiExpandableNo || asset.semi_expandable_no ||
+        asset.propertyNo || asset.property_no ||
+        getAssetInventoryItemNo(asset) || ""
+    ).trim();
+}
+
 function findAssetForInventoryCustodianSlip(slip) {
     if (!slip) return null;
+    const slipAssetIds = new Set([slip.assetId, slip.dbAssetId].map((value) => String(value || "").trim()).filter(Boolean));
+    if (slipAssetIds.size) {
+        const linkedAsset = items.find((asset) =>
+            [asset.assetId, asset.asset_id, asset.id, asset.dbId]
+                .some((value) => value != null && slipAssetIds.has(String(value).trim()))
+        );
+        if (linkedAsset) return linkedAsset;
+    }
+
     const slipDesc = String(slip.description || "").trim().toLowerCase();
     const legacyDesc = slipDesc.replace(/\s+-\s+sn:\s*/i, " - ").trim();
     const slipItemNo = String(slip.inventoryItemNo || "").trim().toLowerCase();
@@ -9161,9 +9489,8 @@ function findAssetForInventoryCustodianSlip(slip) {
     // 3. Item No / Semi-expandable / Property No match
     if (slipItemNo && slipItemNo !== "—" && slipItemNo !== "-") {
         found = items.find((asset) => 
-            (asset.semiExpandableNo && asset.semiExpandableNo.trim().toLowerCase() === slipItemNo) ||
-            (asset.propertyNo && asset.propertyNo.trim().toLowerCase() === slipItemNo) ||
-            (asset.assetId && asset.assetId.trim().toLowerCase() === slipItemNo)
+            [asset.semiExpandableNo, asset.semi_expandable_no, asset.propertyNo, asset.property_no, asset.assetId, asset.asset_id]
+                .some((value) => String(value || "").trim().toLowerCase() === slipItemNo)
         );
         if (found) return found;
     }
@@ -9582,6 +9909,11 @@ async function initInventoryCustodianSlipCrud() {
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!form.reportValidity()) return;
+
+        if (isIcsBatchMode) {
+            await saveIcsBatchFromForm();
+            return;
+        }
 
         const slip = getInventoryCustodianSlipFormData();
         const existingIndex = inventoryCustodianSlips.findIndex((entry) => entry.id === slip.id);

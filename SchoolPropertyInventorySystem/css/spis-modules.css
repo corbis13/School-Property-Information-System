@@ -52,6 +52,128 @@
   width: 11.5% !important;
 }
 
+#savedDocumentsPanel .ics-current-inventory-number {
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.ics-inventory-row-select {
+  width: 16px;
+  height: 16px;
+  accent-color: #006699;
+}
+
+.inventory-number-ics-indicator .ics-inventory-row-select {
+  width: 16px;
+  height: 16px;
+  accent-color: #006699;
+  cursor: pointer;
+}
+
+.ics-bulk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(148, 163, 184, .25);
+}
+
+.ics-bulk-actions[hidden],
+.ics-batch-review[hidden],
+#icsSlipForm [hidden] {
+  display: none !important;
+}
+
+.ics-bulk-actions > span {
+  margin-right: auto;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ics-batch-review {
+  margin: 0 0 20px;
+  padding: 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.ics-batch-shared-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, .8fr) minmax(0, 1.4fr) minmax(0, 1.4fr);
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.ics-batch-shared-person {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.ics-batch-shared-person label:first-child {
+  grid-column: 1 / -1;
+}
+
+.ics-batch-shared-fields [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .ics-batch-shared-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ics-batch-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ics-batch-review-heading h3 {
+  margin: 0;
+  color: #00335e;
+  font-size: 15px;
+}
+
+.ics-batch-review-heading p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ics-batch-review-heading .ics-batch-shared-number {
+  margin-top: 8px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.ics-batch-shared-number strong {
+  color: #00335e;
+}
+
+.ics-batch-items-table input {
+  min-width: 75px;
+  max-width: 110px;
+}
+
+.ics-batch-remove {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
 .ics-slip-number-group {
   vertical-align: top;
   font-weight: 700;

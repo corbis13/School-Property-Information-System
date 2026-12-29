@@ -122,7 +122,7 @@
       box-shadow: 0 8px 16px -4px rgba(15, 23, 42, 0.08), 0 3px 6px -2px rgba(15, 23, 42, 0.04);
     }
   </style>
-  <link rel="stylesheet" href="css/spis-modules.css?v=20261230_ics_recipient_115">
+  <link rel="stylesheet" href="css/spis-modules.css?v=20261229_ics_bulk_generation">
   <!-- Font Awesome – used by Personnel Accountability module -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 </head>
@@ -1289,6 +1289,11 @@
                         <tbody id="inventoryTable"></tbody>
                     </table>
                 </div>
+                <div id="icsBulkActions" class="ics-bulk-actions" hidden>
+                    <span id="icsBulkSelectionCount" aria-live="polite">0 items selected</span>
+                    <button id="generateSelectedIcsBtn" class="primary-button" type="button" disabled>Generate ICS for selected items</button>
+                    <button id="clearSelectedIcsBtn" class="secondary-button" type="button">Clear selection</button>
+                </div>
                 <div class="inventory-pagination" id="inventoryPagination" aria-label="Inventory pagination"></div>
                 <div class="empty-state" id="emptyState">
                     <strong>No inventory records yet</strong>
@@ -1449,8 +1454,37 @@
                         </div>
                         <p class="module-copy">Create and manage Inventory Custodian Slip records based on the standard ICS form.</p>
                         <input id="icsEditingId" type="hidden">
+                        <section id="icsBatchReview" class="ics-batch-review" hidden aria-label="Selected inventory items for this ICS">
+                            <div class="ics-batch-review-heading">
+                                <div><h3>Selected items</h3><p>Set the shared ICS details, then review each item before saving.</p></div>
+                                <button id="cancelIcsBatchBtn" type="button" class="secondary-button">Cancel batch</button>
+                            </div>
+                            <div class="ics-batch-shared-fields">
+                                <label>ICS No.<input id="icsBatchIcsNoInput" type="text" required></label>
+                                <div class="ics-batch-shared-person">
+                                    <label>Issuer
+                                        <select id="icsBatchReceivedFrom" required><option value="">Select issuer</option></select>
+                                    </label>
+                                    <label>Designation/Position<input id="icsBatchReceivedFromPosition" type="text" readonly tabindex="-1"></label>
+                                    <label>Date Issued<input id="icsBatchReceivedFromDate" type="date"></label>
+                                </div>
+                                <div class="ics-batch-shared-person">
+                                    <label>Recipient
+                                        <select id="icsBatchReceivedBy" required><option value="">Select recipient</option></select>
+                                    </label>
+                                    <label>Designation/Position<input id="icsBatchReceivedByPosition" type="text" readonly tabindex="-1"></label>
+                                    <label>Date Received<input id="icsBatchReceivedByDate" type="date"></label>
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Inventory No.</th><th>Description</th><th>Qty</th><th>Unit Cost</th><th>Useful Life</th><th></th></tr></thead>
+                                    <tbody id="icsBatchItems"></tbody>
+                                </table>
+                            </div>
+                        </section>
 
-                        <div class="two-column">
+                        <div class="two-column" id="icsAdditionalUnitRow">
                             <label>Entity Name
                               <select id="icsEntityName" required disabled class="bg-slate-100">
                                 <option value="Basilan National High School - Night" selected>Basilan National High School - Night</option>
@@ -1458,11 +1492,11 @@
                             </label>
                             <label>Fund Cluster<input id="icsFundCluster" type="text" required readonly tabindex="-1"></label>
                         </div>
-                        <div class="two-column">
-                            <label>ICS No.<input id="icsNo" type="text" required></label>
-                            <label>Inventory Item No.<input id="icsInventoryItemNo" type="text" required readonly tabindex="-1"></label>
+                        <div class="two-column" id="icsQuantityCostRow">
+                            <label id="icsNoField">ICS No.<input id="icsNo" type="text" required></label>
+                            <label id="icsInventoryItemNoField">Inventory Item No.<input id="icsInventoryItemNo" type="text" required readonly tabindex="-1"></label>
                         </div>
-                        <div class="full-width ics-form-group">
+                        <div class="full-width ics-form-group" id="icsSingleDescriptionField">
                           <label for="icsDescriptionSearch">Description</label>
                           <div class="ics-searchable-select" id="icsSearchableSelect">
                             <input type="text" id="icsDescriptionSearch" placeholder="Search or select an inventory item..." autocomplete="off" required>
@@ -1479,21 +1513,21 @@
                             </select>
                           </div>
                         </div>
-                        <div class="two-column">
-                          <label>Additional Item
+                        <div class="two-column" id="icsTotalLifeRow">
+                          <label id="icsAdditionalItemField">Additional Item
                               <textarea id="icsAdditionalItem" class="ics-tall-field" rows="4" placeholder="No additional item" readonly tabindex="-1"></textarea>
                           </label>
-                            <label>Unit<input id="icsUnit" type="text" placeholder="e.g. pcs" required readonly tabindex="-1"></label>
+                            <label id="icsUnitField">Unit<input id="icsUnit" type="text" placeholder="e.g. pcs" required readonly tabindex="-1"></label>
                         </div>
                         <div class="two-column">
-                          <label>Quantity<input id="icsQuantity" type="number" min="0" step="1" required></label>
-                          <label>Unit Cost<input id="icsUnitCost" type="number" min="0" step="0.01" required readonly tabindex="-1"></label>
+                          <label id="icsQuantityField">Quantity<input id="icsQuantity" type="number" min="0" step="1" required></label>
+                          <label id="icsUnitCostField">Unit Cost<input id="icsUnitCost" type="number" min="0" step="0.01" required readonly tabindex="-1"></label>
                         </div>
                         <div class="two-column">
-                          <label>Total Cost<input id="icsTotalCost" type="number" min="0" step="0.01" readonly tabindex="-1"></label>
-                          <label>Estimated Useful Life<input id="icsEstimatedUsefulLife" type="text" placeholder="e.g. 5 years"></label>
+                          <label id="icsTotalCostField">Total Cost<input id="icsTotalCost" type="number" min="0" step="0.01" readonly tabindex="-1"></label>
+                          <label id="icsUsefulLifeField">Estimated Useful Life<input id="icsEstimatedUsefulLife" type="text" placeholder="e.g. 5 years"></label>
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div id="icsSignatoriesFields" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <section class="bg-slate-50 border border-slate-200 rounded-xl p-4">
                             <h3 class="text-sm font-bold text-[#00335e] mb-3">Issuer</h3>
                             <div class="space-y-3">
