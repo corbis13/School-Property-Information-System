@@ -9430,12 +9430,12 @@ function renderInventoryCustodianSlipTable() {
             <tr${duplicateIcsSlips.has(slip) || (isCollapsed && groupHasDuplicate) ? ' class="duplicate-number-row" title="This ICS group contains a duplicate Inventory Item No."' : ""}>
                 ${index === 0 ? `<td class="ics-group-toggle-cell" rowspan="${visibleItems.length}">${group.slips.length > 1 ? `<button type="button" class="ics-group-toggle" data-ics-group-toggle="${escapeHtml(group.key)}" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? "Expand" : "Collapse"} items for ICS No. ${escapeHtml(group.icsNo)}">${isCollapsed ? "+" : "-"}</button>` : ""}</td><td class="ics-slip-number-group" rowspan="${visibleItems.length}">${escapeHtml(group.icsNo || "-")}</td>` : ""}
                 <td class="ics-slip-description-column">${escapeHtml(slip.description)}</td>
-                <td>${escapeHtml(savedInventoryNo || "-")}${inventoryNumberChanged ? `<div class="ics-current-inventory-number">Current: ${escapeHtml(currentInventoryNo)}</div>` : ""}</td>
-                <td>${escapeHtml(slip.quantity ?? "-")}</td>
+                <td class="ics-slip-inventory-number-column">${escapeHtml(savedInventoryNo || "-")}${inventoryNumberChanged ? `<div class="ics-current-inventory-number">Current: ${escapeHtml(currentInventoryNo)}</div>` : ""}</td>
+                <td class="ics-slip-quantity-column">${escapeHtml(slip.quantity ?? "-")}</td>
                 <td class="ics-slip-unit-column">${escapeHtml(slip.unit || "-")}</td>
                 <td class="ics-slip-recipient-column">${escapeHtml(slip.receivedBy || "-")}</td>
-                <td>${escapeHtml(formatPeso(Number(slip.totalCost) || 0))}</td>
-                <td>
+                <td class="ics-slip-total-cost-column">${escapeHtml(formatPeso(Number(slip.totalCost) || 0))}</td>
+                <td class="ics-slip-actions-column">
                     <div class="row-actions">
                         ${findAssetForInventoryCustodianSlip(slip) ? `<button type="button" data-ics-action="qr" data-ics-id="${escapeHtml(slip.id)}">QR</button>` : ""}
                         <button type="button" data-ics-action="open" data-ics-id="${escapeHtml(slip.id)}">Open</button>

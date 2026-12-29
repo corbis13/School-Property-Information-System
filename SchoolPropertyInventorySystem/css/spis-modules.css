@@ -48,8 +48,24 @@
   min-width: 0 !important;
 }
 
+#savedDocumentsPanel .ics-slip-quantity-column {
+  width: 5% !important;
+  min-width: 0 !important;
+  text-align: center;
+}
+
+#savedDocumentsPanel .ics-slip-inventory-number-column {
+  width: 12% !important;
+  min-width: 0 !important;
+}
+
 #savedDocumentsPanel .ics-slip-recipient-column {
-  width: 11.5% !important;
+  width: 18% !important;
+}
+
+#savedDocumentsPanel .ics-slip-total-cost-column {
+  width: 8% !important;
+  min-width: 0 !important;
 }
 
 #savedDocumentsPanel .ics-current-inventory-number {
