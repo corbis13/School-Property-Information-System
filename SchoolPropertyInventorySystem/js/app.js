@@ -8932,6 +8932,10 @@ function setIcsBatchSharedFieldsVisible(batchMode) {
     if (signatoryFields) signatoryFields.hidden = batchMode;
     const standardIcsNo = document.querySelector("#icsNo");
     if (standardIcsNo) standardIcsNo.required = !batchMode;
+    ["icsBatchIcsNoInput", "icsBatchReceivedFrom", "icsBatchReceivedBy"].forEach((id) => {
+        const field = document.getElementById(id);
+        if (field) field.required = batchMode;
+    });
 }
 
 function initializeIcsBatchSharedFields() {
@@ -9635,6 +9639,7 @@ async function syncInventoryIssueDatesFromIcs(slips = inventoryCustodianSlips) {
 window.updateAssetAccountablePersonFromIcs = updateAssetAccountablePersonFromIcs;
 
 function editInventoryCustodianSlip(id) {
+    if (isIcsBatchMode) resetInventoryCustodianSlipForm();
     let slip = null;
     if (typeof id === "object" && id !== null) {
         slip = id;
@@ -9788,6 +9793,7 @@ async function initInventoryCustodianSlipCrud() {
     const form = document.querySelector("#icsSlipForm");
     const table = document.querySelector("#icsSlipTable");
     if (!form || !table) return;
+    setIcsBatchSharedFieldsVisible(false);
 
     populateIcsDescriptionDropdown();
 
